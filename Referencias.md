@@ -29,7 +29,7 @@ El diseño de la interfaz, el logo, la esfera y el código del frontend se desar
 
 Una petición se resolvió con un personaje original, porque la IA no dibuja personas reales (la sorpresa del «67», que usaba un robot original, se eliminó):
 
-- Para «Fernando Alonso», la animación muestra una fotografía real aportada por el equipo (no se dibuja ni se genera su imagen): la celebración del GP de Australia 2006 (`frontend/public/sorpresas/alonso-australia-2006.jpg`) o, si no está, `fernando-alonso.jpg`. Debajo aparece el lema «Siempre se puede ganar». [COMPLETAR: fuente, autoría y licencia de la foto de Australia 2006.]
+- Para «Fernando Alonso», la animación muestra una fotografía real aportada por el equipo (no se dibuja ni se genera su imagen): la celebración del GP de Australia 2006 (`nexo/frontend/public/sorpresas/alonso-australia-2006.webp`) o, si no carga, `fernando-alonso.jpg`. Debajo aparece el lema «Siempre se puede ganar». La celebración son tres capturas de pantalla del vídeo https://www.youtube.com/watch?v=GgijuYt1wmE (minutos 1:45:24 a 1:46:00, imágenes de F1 TV / Formula One World Championship Ltd.). Las hizo el equipo; no se ha descargado el vídeo. Se recortaron, se alinearon, se limpiaron, se difuminó el logo de F1 TV y se compusieron en una tira de 4 cuadros (106 KB) que CSS anima en bucle. Uso académico no comercial.
 - Además, al escribir «Fernando Alonso» el chat muestra una fotografía real (`nexo/frontend/public/sorpresas/fernando-alonso.jpg`) que aportó el equipo; no la generó ni la buscó la IA. [COMPLETAR: fuente, autoría y licencia de la fotografía; si es de una agencia o un medio, comprobar que se puede publicar o sustituirla por una imagen con licencia libre.]
 
 ## 4. Lenguaje de diseño aplicado

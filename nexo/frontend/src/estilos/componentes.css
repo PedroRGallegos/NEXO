@@ -272,6 +272,10 @@
 }
 .huevo__foto { position: relative; z-index: 1; margin: 0; border-radius: 10px; overflow: hidden; border: 2px solid rgba(255, 200, 80, 0.8); animation: huevo-foto 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
 .huevo__foto img { display: block; width: 100%; max-height: 56vh; object-fit: cover; }
+/* Celebración animada: la tira tiene 4 cuadros en horizontal y se desplaza a saltos (steps). */
+.huevo__foto--animada { width: min(100%, 320px, 42vh); aspect-ratio: 4 / 5; margin-inline: auto; }
+.huevo__foto--animada .huevo__tira { width: 400%; max-width: none; height: 100%; max-height: none; object-fit: fill; animation: huevo-tira 0.76s steps(4) infinite; }
+@keyframes huevo-tira { to { transform: translateX(-100%); } }
 .huevo__texto {
   position: relative; z-index: 1; margin: 14px 0 0; font-family: var(--fuente-hud); font-weight: 800; font-size: clamp(18px, 4.6vw, 26px);
   letter-spacing: 0.14em; text-transform: uppercase; color: #ffd36a; text-shadow: 0 0 14px rgba(255, 180, 40, 0.75);
@@ -288,7 +292,7 @@
 @keyframes huevo-lema { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes huevo-cae { to { transform: translateY(640px) rotate(540deg); } }
 @media (prefers-reduced-motion: reduce) {
-  .huevo, .huevo__foto, .huevo__texto, .huevo__papel { animation: none; }
+  .huevo, .huevo__foto, .huevo__texto, .huevo__papel, .huevo__foto--animada .huevo__tira { animation: none; }
   .huevo__confeti { display: none; }
 }
 
