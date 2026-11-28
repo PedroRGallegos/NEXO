@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, ErrorApi } from '../api/cliente'
+import { crearConModelo } from '../api/crearConversacion'
 import type { Conversacion, Mensaje, ResumenConversacion } from '../api/tipos'
 
 const INTERVALO_SALUD_MS = 15_000
@@ -68,10 +69,13 @@ export function useChat() {
   const informar = (e: unknown) =>
     setError(e instanceof ErrorApi ? e.message : 'Ha ocurrido un error inesperado.')
 
-  const nueva = useCallback(async () => {
+  /** Conversación nueva; con `modelo`, conserva ese modelo en vez del que el servidor asigna por defecto. */
+  const nueva = useCallback(async (modelo?: string | null) => {
     try {
       setError(null)
-      mostrar(await api.crear())
+      const { conversacion, error: fallo } = await crearConModelo(api, modelo)
+      mostrar(conversacion)
+      if (fallo) informar(fallo)
     } catch (e) {
       informar(e)
     }
@@ -87,10 +91,10 @@ export function useChat() {
       setAviso('La conversación ya está vacía')
       return
     }
-    await nueva()
+    await nueva(activa?.modelo)
     await refrescarLista()
     setAviso('Conversación limpia · la anterior sigue en el historial')
-  }, [enviando, mensajes.length, nueva, refrescarLista])
+  }, [enviando, mensajes.length, nueva, refrescarLista, activa?.modelo])
 
   const abrir = useCallback(
     async (id: string) => {

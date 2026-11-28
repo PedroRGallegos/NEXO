@@ -1,1 +1,0 @@
-import{j as a}from"./index-WriIbhee.js";import{E as i,P as t}from"./EsferaJarvis-CkEbNzxK.js";function j({estado:r,voz:s}){return a.jsxs("div",{className:`avatar-jarvis avatar-jarvis--${r}`,children:[a.jsx("span",{className:"avatar-jarvis__halo","aria-hidden":"true"}),a.jsx(i,{estado:r,voz:s,paleta:t,nombre:"JARVIS"})]})}export{j as default};

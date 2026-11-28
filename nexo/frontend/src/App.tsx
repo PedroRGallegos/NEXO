@@ -34,7 +34,7 @@ export default function App() {
         conectado={chat.conectado}
         panel={panel}
         abierto={menuAbierto}
-        onNueva={elegirConversacion(() => void chat.nueva())}
+        onNueva={elegirConversacion(() => void chat.nueva(chat.activa?.modelo))}
         onAbrir={(id) => elegirConversacion(() => void chat.abrir(id))()}
         onPanel={(p) => {
           alternar(p)

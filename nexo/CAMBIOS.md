@@ -141,4 +141,4 @@
 - `README.md` está en la raíz de `07_NEXO_Interfaz/`, pero enlazaba a `docs/…` y `GUIA_FUNCIONAMIENTO.md` como si estuviera dentro de `nexo/`. Los enlaces se corrigen a `nexo/…`.
 - Capturas de `docs/` rehechas con la interfaz actual. Se retira `captura-estadisticas.png`, que mostraba el panel con la paleta anterior.
 - Los dibujos SVG que imitaban a Bender y el busto de Ultron se sustituyen por diseños originales (la «unidad ECO» y el núcleo centinela), que solo se ven como respaldo. Las imágenes de los personajes son la oficial de la API para Bender y la foto aportada por el equipo para Ultron, las dos con crédito. Los dos personajes siguen hablando: la boca es un recorte de su propia imagen que baja con la voz.
-
+- **Corregido:** `/limpiar` y «Nueva conversación» volvían siempre al modelo `reglas` (y a la identidad JARVIS), porque el servidor crea cada conversación con su modelo por defecto. Ahora la conversación nueva conserva el modelo elegido: se aplica con el mismo `PATCH` real que el selector (`api/crearConversacion.ts`, con 4 tests). Si ese modelo ya no está disponible, se queda con el modelo por defecto y se muestra el motivo.
