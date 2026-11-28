@@ -34,7 +34,7 @@ NEXO es un agente conversacional por capas con herramientas locales, memoria per
 
 En despliegue web, `main_web.py` sirve la interfaz React y la API; el usuario interactúa desde el navegador, sin abrir el chat de consola.
 
-Para una explicación rápida del flujo, la arquitectura y las limitaciones, consulta la [guía breve de funcionamiento](GUIA_FUNCIONAMIENTO.md).
+Para una explicación rápida del flujo, la arquitectura y las limitaciones, consulta la [guía breve de funcionamiento](nexo/GUIA_FUNCIONAMIENTO.md).
 
 Herramientas disponibles:
 
@@ -79,7 +79,7 @@ datos/
 python -m unittest discover -s tests -t .
 ```
 
-Para ejecutar **todos los tests** (Python y frontend) de una vez y ver un resumen: `python ejecutar_tests.py` (opciones y estados en `docs/PRUEBAS.md`). También se pueden ejecutar con `pytest`. Instala `requirements-dev.txt` para ejecutar todas las pruebas, incluidas las de la API web.
+Para ejecutar **todos los tests** (Python y frontend) de una vez y ver un resumen: `python ejecutar_tests.py` (opciones y estados en [nexo/docs/PRUEBAS.md](nexo/docs/PRUEBAS.md)). También se pueden ejecutar con `pytest`. Instala `requirements-dev.txt` para ejecutar todas las pruebas, incluidas las de la API web.
 
 Hay 120 funciones `test_*` en Python (recuento estático de `tests/`). Los ficheros `test_api.py` (19) y `test_modelo_llm.py` (11) necesitan además FastAPI; sin ellos pasan 90 tests de Python. El frontend tiene unos 35 casos de vitest (`npm test` en `frontend/`). Para comprobar el proveedor LLM real con tu `.env` está `python probar_llm.py` (`--modelos` lista los modelos que admite tu clave).
 
@@ -399,9 +399,9 @@ Los embeddings resuelven esto porque comparan significados, no palabras literale
 
 Interfaz de chat con estética cyberpunk (paleta de cian, azul y violeta sobre casi negro) sobre el mismo agente: **API con FastAPI** (`presentacion/api.py`) y **frontend React + Vite + TypeScript** (`frontend/`). La consola sigue funcionando igual.
 
-![Interfaz de NEXO](docs/captura-escritorio.png)
+![Interfaz de NEXO](nexo/docs/captura-escritorio.png)
 
-> Las capturas de `docs/` (`captura-escritorio.png`, `captura-estadisticas.png`, `captura-movil.png`) son de la paleta azul/violeta actual (Chrome sin interfaz, 1920x1080 y 390x844).
+> Las capturas de `nexo/docs/` (`captura-escritorio.png` con el tema JARVIS de `reglas`, `captura-movil.png`) muestran la interfaz con las cuatro identidades (Chrome sin interfaz, 1920x1080 y 500x1000; la vista móvil se aplica por debajo de 760 px).
 
 ### Ejecución
 
@@ -466,4 +466,4 @@ Los modelos gpt-oss razonan y gastan tokens pensando, de ahí `LLM_REASONING_EFF
 - El identificador de conversación solo admite letras, números, `_` y `-`.
 - La API está pensada para uso local (`127.0.0.1`): no tiene autenticación ni límite de peticiones.
 
-Contratos completos en [docs/API.md](docs/API.md); limpieza, pruebas y pendientes en [docs/INFORME.md](docs/INFORME.md).
+Contratos completos en [nexo/docs/API.md](nexo/docs/API.md); limpieza, pruebas y pendientes en [nexo/docs/INFORME.md](nexo/docs/INFORME.md).

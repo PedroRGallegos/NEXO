@@ -1,28 +1,37 @@
 /* ECO · Bender. Se carga solo con el avatar (al elegir el modelo eco). Interfaz más sencilla: sin rejilla HUD,
    esquinas redondeadas, chapa metálica y remaches. */
-.avatar-bender { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; width: 100%; height: 100%; }
-.bender { width: 64%; min-height: 0; flex: 0 1 auto; height: auto; max-height: 82%; overflow: visible; --voz: 0; --parpado: 0.55; }
-.bender__parpado { transform-box: fill-box; transform-origin: top; transform: scaleY(var(--parpado)); transition: transform 0.25s ease; }
-.bender__pupilas { transition: transform 0.3s ease; }
-/* Hablar: los dientes de arriba se quedan y la mandíbula baja con la voz dejando ver el interior. */
-.bender__mandibula { transform: translateY(calc(var(--voz) * 12px)); }
-.bender__cabeza { transform-box: fill-box; transform-origin: 50% 100%; transform: rotate(calc(var(--voz) * 2.5deg)); }
-.bender__bola { fill: #6c787f; stroke: #2b3237; stroke-width: 2; transition: fill 0.2s; }
+.avatar-eco { position: relative; display: grid; place-items: center; width: 100%; height: 100%; --voz: 0; }
+.avatar-eco > * { grid-area: 1 / 1; }
 
-.bender--espera { --parpado: 0.55; }
-.bender--pensando { --parpado: 0.12; }
-.bender--pensando .bender__pupilas { transform: translate(5px, -5px); }
-.bender--pensando .bender__bola { fill: #7ee878; animation: bender-antena 0.6s steps(2) infinite; }
-.bender--hablando { --parpado: 0.18; }
-.bender--hablando .bender__bola { fill: #7ee878; }
-@keyframes bender-antena { 50% { fill: #2f5a2c; } }
-
-.bender-ficha {
-  flex: none; margin: 0; display: flex; align-items: center; gap: 6px;
-  max-width: 190px; padding: 4px 6px; border: 1px solid var(--borde); border-radius: 6px; background: rgba(13, 17, 20, 0.85);
+/* --- Imagen oficial recortada a la cabeza (192x473: con un cuadrado de ancho completo se ve la cabeza) --- */
+.bender-oficial {
+  position: relative; width: 70%; aspect-ratio: 1; overflow: hidden; opacity: 0; transition: opacity 0.25s;
+  border-radius: 50%; background: radial-gradient(circle at 50% 45%, #2b353b, #12171a 70%);
+  border: 2px solid #56626a; box-shadow: inset 0 0 0 4px rgba(126, 232, 120, 0.12);
 }
-.bender-ficha img { width: 34px; height: 34px; object-fit: contain; flex: none; }
-.bender-ficha figcaption { font-size: 8.5px; line-height: 1.25; color: var(--texto-suave); }
+.bender-oficial--lista { opacity: 1; }
+.bender-oficial img { position: absolute; left: 12%; top: 4%; width: 76%; height: auto; display: block; }
+/* Dientes inferiores: mismo encuadre que la imagen, recortado a la mitad baja de la dentadura */
+.bender-oficial__hueco, .bender-oficial__mandibula {
+  position: absolute; left: 12%; top: 4%; width: 76%; aspect-ratio: 192 / 473; pointer-events: none;
+  clip-path: polygon(33% 28.8%, 62% 28.8%, 62% 33.6%, 33% 33.6%);
+}
+.bender-oficial__hueco { background: #1b120c; }
+.bender-oficial__mandibula { background-size: 100% auto; background-repeat: no-repeat; transform: translateY(calc(var(--voz) * 2.4%)); }
+.eco-credito {
+  position: absolute; left: 50%; bottom: -4px; transform: translateX(-50%); width: max-content; white-space: nowrap;
+  font-size: 8px; color: var(--texto-suave); opacity: 0.85;
+}
+
+/* --- Robot ECO de diseño original (carga y respaldo) ------------------------------------------------ */
+.robot-eco { width: 64%; height: auto; overflow: visible; }
+.robot-eco__disco { fill: #8d989f; stroke: #2b3237; stroke-width: 2; }
+.robot-eco__ojos rect { fill: #7ee878; opacity: 0.55; transition: opacity 0.2s; }
+.robot-eco__mandibula { transform: translateY(calc(var(--voz) * 9px)); }
+.avatar-eco--pensando .robot-eco__ojos rect { animation: eco-parpadeo 0.6s steps(2) infinite; }
+.avatar-eco--hablando .robot-eco__ojos rect { opacity: calc(0.6 + var(--voz) * 0.4); }
+@keyframes eco-parpadeo { 50% { opacity: 0.15; } }
+.avatar-eco--pensando .bender-oficial { box-shadow: inset 0 0 0 4px rgba(126, 232, 120, 0.45); }
 
 /* Chapa: el chat de Bender es más simple que los HUD de JARVIS y Ultron. */
 .chat[data-tema='eco'] .nexo-visual { background: radial-gradient(ellipse at 50% 55%, rgba(196, 206, 214, 0.08), transparent 45%); }
@@ -34,4 +43,4 @@
 .chat[data-tema='eco'] .mensaje__autor::before { content: '◉'; }
 .chat[data-tema='eco'] .bienvenida h1 { animation: none; }
 
-@media (max-width: 600px) { .bender-ficha { display: none; } }
+@media (max-width: 600px) { .eco-credito { display: none; } }

@@ -9,24 +9,19 @@
 .ultron__halo { opacity: calc(0.5 + var(--voz) * 0.5); }
 .ultron__barrido { opacity: 0; transform-box: fill-box; transform-origin: center; }
 
-/* Busto (diseño UCM) */
-.ultron__busto path, .ultron__busto ellipse { stroke-width: 0.9; }
-.ultron__lineas { fill: none; stroke: rgba(150, 158, 168, 0.55); stroke-width: 0.9; }
-.ultron__grietas { fill: none; stroke: #ff3020; stroke-width: 1.1; stroke-linecap: round; opacity: calc(0.45 + var(--voz) * 0.5); }
-.ultron__cables { fill: none; stroke: #4b5159; stroke-width: 2.4; stroke-linecap: round; }
-.ultron__brasa { opacity: calc(0.55 + var(--voz) * 0.45); }
-.ultron__ojos { opacity: calc(0.85 + var(--voz) * 0.15); transition: opacity 0.3s; }
-.ultron__brillo-ojo { opacity: calc(0.65 + var(--voz) * 0.35); }
-.ultron__garganta { opacity: calc(0.15 + var(--voz) * 0.8); }
-.ultron__mandibula { transform: translateY(calc(var(--voz) * 4px)); }
-.ultron__cabeza { transform-box: view-box; transform-origin: 50% 66%; transform: rotate(calc(var(--voz) * -1.5deg)); }
+/* Núcleo centinela de respaldo (diseño original, solo si la foto no carga) */
+.centinela__casco { fill: #17191d; stroke: #d6dce4; stroke-opacity: 0.45; stroke-width: 1.2; }
+.centinela__aro { fill: none; stroke: #ff2640; stroke-width: 2; stroke-dasharray: 10 4; }
+.centinela__lente { opacity: calc(0.75 + var(--voz) * 0.25); }
+.centinela__hueco { fill: #ff2a1a; opacity: calc(0.1 + var(--voz) * 0.8); }
+.centinela__rejilla, .centinela__mandibula { fill: #5d646d; }
+.centinela__mandibula { transform: translateY(calc(var(--voz) * 5px)); }
 
-.ultron--espera .ultron__brillo-ojo { opacity: 0.55; }
 .ultron--pensando .ultron__anillo--a { animation: ultron-giro 6s linear infinite; }
 .ultron--pensando .ultron__anillo--b { animation: ultron-giro 9s linear infinite reverse; }
 .ultron--pensando .ultron__barrido { opacity: 1; animation: ultron-giro 1.8s linear infinite; }
 .ultron--pensando .ultron__datos { animation: ultron-flujo 0.8s linear infinite; }
-.ultron--pensando .ultron__brillo-ojo { animation: ultron-ojos 1.2s ease-in-out infinite; }
+.ultron--pensando .centinela__aro { animation: ultron-giro 3s linear infinite; transform-box: fill-box; transform-origin: center; }
 .ultron--hablando .ultron__anillo--a { animation: ultron-giro 14s linear infinite; }
 .ultron--hablando .ultron__anillo--b { animation: ultron-giro 20s linear infinite reverse; }
 @keyframes ultron-giro { to { transform: rotate(360deg); } }

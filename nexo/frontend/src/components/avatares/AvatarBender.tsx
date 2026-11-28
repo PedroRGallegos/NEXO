@@ -6,12 +6,15 @@ import '../../estilos/temas/eco.css'
 
 const DESCRIPCION = { espera: 'holgazaneando', pensando: 'pensando', hablando: 'hablando' } as const
 
-/* Robot industrial dibujado en SVG para este proyecto, inspirado en Bender (Futurama): cabeza de lata,
-   antena, visera con dos ojos y rejilla de boca. Las expresiones son CSS (párpados, pupilas, mandíbula):
-   sin canvas ni bucle permanente; la mandíbula solo se mueve mientras habla. */
+/* ECO · Bender. El avatar principal es la imagen oficial de Futurama API (enlazada, cacheada y con crédito),
+   recortada a la cabeza; para «hablar», los dientes inferiores son un recorte de la misma imagen que baja con
+   la voz y deja ver el hueco de la boca. Mientras carga, o si la API no responde, se muestra un robot
+   industrial de diseño original (la «unidad ECO»), que también mueve la mandíbula.
+   Sin canvas ni bucle permanente: la boca solo se anima mientras habla. */
 export default function AvatarBender({ estado, voz }: PropsAvatar) {
-  const raiz = useRef<SVGSVGElement>(null)
+  const raiz = useRef<HTMLDivElement>(null)
   const [imagen, setImagen] = useState<ImagenBender | null>(null)
+  const [imagenLista, setImagenLista] = useState(false)
   const [imagenRota, setImagenRota] = useState(false)
   useNivelVoz(raiz, voz, estado === 'hablando')
 
@@ -21,57 +24,59 @@ export default function AvatarBender({ estado, voz }: PropsAvatar) {
     return () => { vigente = false }
   }, [])
 
+  const usarImagen = imagen && !imagenRota
+
   return (
-    <div className="avatar-bender">
-      <svg ref={raiz} className={`bender bender--${estado}`} viewBox="0 0 200 230" role="img" aria-label={`Unidad Bender ${DESCRIPCION[estado]}`}>
-        <defs>
-          <linearGradient id="bender-metal" x1="0" x2="1">
-            <stop offset="0" stopColor="#59646b" />
-            <stop offset="0.35" stopColor="#c9d1d6" />
-            <stop offset="0.6" stopColor="#9aa5ac" />
-            <stop offset="1" stopColor="#47515a" />
-          </linearGradient>
-          <clipPath id="bender-ojos">
-            <circle cx="78" cy="103" r="17" />
-            <circle cx="122" cy="103" r="17" />
-          </clipPath>
-        </defs>
-        <g className="bender__cabeza">
-          <line x1="100" y1="14" x2="100" y2="38" stroke="url(#bender-metal)" strokeWidth="5" />
-          <circle className="bender__bola" cx="100" cy="11" r="7" />
-          <path d="M84 40 Q100 30 116 40 Z" fill="#7d8890" />
-          <path d="M50 96 Q50 38 100 38 Q150 38 150 96 L150 196 Q100 206 50 196 Z" fill="url(#bender-metal)" stroke="#2b3237" strokeWidth="2" />
-          {/* Remaches */}
-          {[62, 138].map((x) => <circle key={x} cx={x} cy={186} r="2.2" fill="#3a434a" />)}
-          {/* Visera */}
-          <rect x="38" y="80" width="124" height="46" rx="23" fill="#14191c" stroke="#7f8b93" strokeWidth="3" />
-          <circle cx="78" cy="103" r="17" fill="#f3efd8" />
-          <circle cx="122" cy="103" r="17" fill="#f3efd8" />
-          <g className="bender__pupilas">
-            <rect x="73" y="98" width="10" height="10" fill="#111" />
-            <rect x="117" y="98" width="10" height="10" fill="#111" />
-          </g>
-          <g clipPath="url(#bender-ojos)">
-            <rect className="bender__parpado" x="58" y="85" width="84" height="36" fill="#8e9aa1" />
-          </g>
-          {/* Boca: rejilla que se abre con la voz */}
-          <g className="bender__boca">
-            <rect x="64" y="150" width="72" height="34" rx="10" fill="#1b120c" />
-            <path d="M62 162 V157 Q62 146 75 146 H125 Q138 146 138 157 V162 Z" fill="#ece5c6" stroke="#2b3237" strokeWidth="2" />
-            <path d="M81 146 V162 M100 146 V162 M119 146 V162" stroke="#2b3237" strokeWidth="2" />
-            <g className="bender__mandibula">
-              <path d="M62 162 H138 V167 Q138 178 125 178 H75 Q62 178 62 167 Z" fill="#ece5c6" stroke="#2b3237" strokeWidth="2" />
-              <path d="M81 162 V178 M100 162 V178 M119 162 V178" stroke="#2b3237" strokeWidth="2" />
-            </g>
-          </g>
-        </g>
-      </svg>
-      {imagen && !imagenRota && (
-        <figure className="bender-ficha">
-          <img src={imagen.url} alt={imagen.nombre} width={56} height={56} loading="lazy" referrerPolicy="no-referrer" onError={() => setImagenRota(true)} />
-          <figcaption>{CREDITO_BENDER}</figcaption>
-        </figure>
+    <div ref={raiz} className={`avatar-eco avatar-eco--${estado}`} role="img" aria-label={`Unidad Bender ${DESCRIPCION[estado]}`}>
+      {usarImagen && (
+        <span className={`bender-oficial${imagenLista ? ' bender-oficial--lista' : ''}`}>
+          <img src={imagen.url} alt="" referrerPolicy="no-referrer" onLoad={() => setImagenLista(true)} onError={() => setImagenRota(true)} />
+          <i className="bender-oficial__hueco" />
+          <i className="bender-oficial__mandibula" style={{ backgroundImage: `url(${imagen.url})` }} />
+        </span>
       )}
+      {!(usarImagen && imagenLista) && <RobotEco />}
+      {usarImagen && imagenLista && <small className="eco-credito">{CREDITO_BENDER}</small>}
     </div>
+  )
+}
+
+/** Robot industrial de diseño original: cabeza cuadrada de chapa, visera con dos LED, antena de disco,
+    tornillos laterales y rejilla de altavoz cuya mitad inferior baja con la voz. */
+function RobotEco() {
+  return (
+    <svg className="robot-eco" viewBox="0 0 200 210" aria-hidden="true">
+      <defs>
+        <linearGradient id="eco-chapa" x1="0" x2="1">
+          <stop offset="0" stopColor="#5b666d" />
+          <stop offset="0.4" stopColor="#bcc6cc" />
+          <stop offset="1" stopColor="#4a545b" />
+        </linearGradient>
+      </defs>
+      {/* Antena de disco */}
+      <line x1="100" y1="44" x2="100" y2="22" stroke="#7d8890" strokeWidth="4" />
+      <path className="robot-eco__disco" d="M84 22 Q100 6 116 22 Z" />
+      {/* Tornillos laterales */}
+      <rect x="24" y="92" width="16" height="34" rx="5" fill="#6b767d" stroke="#2b3237" strokeWidth="2" />
+      <rect x="160" y="92" width="16" height="34" rx="5" fill="#6b767d" stroke="#2b3237" strokeWidth="2" />
+      {/* Cabeza */}
+      <rect x="38" y="44" width="124" height="134" rx="20" fill="url(#eco-chapa)" stroke="#2b3237" strokeWidth="2.5" />
+      <path d="M38 70 H162" stroke="#2b3237" strokeOpacity="0.35" strokeWidth="2" />
+      {[50, 150].map((x) => [56, 166].map((y) => <circle key={`${x}-${y}`} cx={x} cy={y} r="3" fill="#3a434a" />))}
+      {/* Visera con LED */}
+      <rect x="54" y="80" width="92" height="36" rx="8" fill="#121719" stroke="#80909a" strokeWidth="2.5" />
+      <g className="robot-eco__ojos">
+        <rect x="70" y="90" width="20" height="16" rx="3" />
+        <rect x="110" y="90" width="20" height="16" rx="3" />
+      </g>
+      {/* Rejilla de altavoz: la mitad inferior es la mandíbula */}
+      <rect x="66" y="132" width="68" height="34" rx="6" fill="#0d1012" />
+      <rect x="64" y="128" width="72" height="16" rx="5" fill="#2a3237" stroke="#80909a" strokeWidth="2" />
+      <path d="M72 136 H128" stroke="#7ee878" strokeOpacity="0.5" strokeWidth="2" strokeDasharray="4 3" />
+      <g className="robot-eco__mandibula">
+        <rect x="64" y="146" width="72" height="16" rx="5" fill="#2a3237" stroke="#80909a" strokeWidth="2" />
+        <path d="M72 154 H128" stroke="#7ee878" strokeOpacity="0.5" strokeWidth="2" strokeDasharray="4 3" />
+      </g>
+    </svg>
   )
 }
