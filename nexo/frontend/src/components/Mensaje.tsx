@@ -33,7 +33,7 @@ function Herramienta({ contenido, argumentos }: { contenido: string; argumentos?
   )
 }
 
-export function Mensaje({ mensaje }: { mensaje: MensajeTipo }) {
+export function Mensaje({ mensaje, autor = 'NEXO' }: { mensaje: MensajeTipo; autor?: string }) {
   const [copiado, setCopiado] = useState(false)
 
   const esUsuario = mensaje.rol === 'usuario'
@@ -50,7 +50,7 @@ export function Mensaje({ mensaje }: { mensaje: MensajeTipo }) {
 
   return (
     <article className={`mensaje ${esUsuario ? 'mensaje--usuario' : 'mensaje--nexo'}`}>
-      <header className="mensaje__autor">{esUsuario ? 'operador' : 'NEXO'}</header>
+      <header className="mensaje__autor">{esUsuario ? 'operador' : autor}</header>
       {/* React escapa el texto: no se interpreta HTML (sin riesgo de XSS) */}
       {(texto || !imagen) && (
         <div className="mensaje__texto">

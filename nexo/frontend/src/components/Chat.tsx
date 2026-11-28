@@ -1,9 +1,11 @@
 import { useEffect, useRef } from 'react'
-import type { Conversacion, Mensaje as MensajeTipo } from '../api/tipos'
+import type { Conversacion, Mensaje as MensajeTipo, Modelo } from '../api/tipos'
+import { temaDeModelo } from '../temas'
 import { Composer } from './Composer'
 import { Logo } from './Logo'
 import { Mensaje } from './Mensaje'
 import { NexoFace } from './NexoFace'
+import { SelectorModelo } from './SelectorModelo'
 
 const EJEMPLOS = [
   'convierte 100 USD a euros y multiplícalo por 3',
@@ -22,9 +24,13 @@ interface Props {
   onMenu: () => void
   conectado: boolean | null
   aviso: string | null
+  modelos: Modelo[]
+  onModelo: (modelo: string) => void
 }
 
-export function Chat({ conversacion, mensajes, enviando, error, onEnviar, onDescartarError, onMenu, conectado, aviso }: Props) {
+export function Chat({ conversacion, mensajes, enviando, error, onEnviar, onDescartarError, onMenu, conectado, aviso, modelos, onModelo }: Props) {
+  // El tema sale del modelo que confirma el servidor: si un cambio falla, la identidad no cambia.
+  const tema = temaDeModelo(conversacion?.modelo)
   const final = useRef<HTMLDivElement>(null)
   const ultimo = mensajes[mensajes.length - 1]
   const generando = enviando && !(ultimo?.rol === 'asistente')
@@ -39,11 +45,11 @@ export function Chat({ conversacion, mensajes, enviando, error, onEnviar, onDesc
   const porcentaje = Math.min(100, Math.round((tokens / limite) * 100))
 
   return (
-    <main className="chat">
+    <main className="chat" data-tema={tema.id}>
       <header className="cabecera">
         <button className="boton boton--icono menu" onClick={onMenu} aria-label="Abrir menú">☰</button>
         <div className="cabecera__titulo">
-          <span className="chip">modelo · {conversacion?.modelo ?? '—'}</span>
+          <SelectorModelo modelos={modelos} actual={conversacion?.modelo ?? null} bloqueado={enviando} onModelo={onModelo} />
           {conversacion && (
             <span className="chip chip--sesion" title="Las conversaciones se guardan solas en disco tras cada respuesta">
               sesión {conversacion.id.slice(0, 8)} · {mensajes.length > 0 ? 'guardada' : 'nueva'}
@@ -68,6 +74,7 @@ export function Chat({ conversacion, mensajes, enviando, error, onEnviar, onDesc
         tokens={tokens}
         limite={limite}
         conectado={conectado}
+        tema={tema}
       />
 
       <section
@@ -79,7 +86,7 @@ export function Chat({ conversacion, mensajes, enviando, error, onEnviar, onDesc
         {mensajes.length === 0 ? (
           <div className="bienvenida">
             <Logo tamano={72} />
-            <h1>NEXO en línea</h1>
+            <h1>{tema.saludo}</h1>
             <p>Calculadora, conversor de moneda, preguntas frecuentes, stock y hora. Pregunta lo que necesites o prueba un ejemplo:</p>
             <ul className="arranque" aria-label="Estado de arranque">
               <li>Núcleo cognitivo · en línea</li>
@@ -93,7 +100,7 @@ export function Chat({ conversacion, mensajes, enviando, error, onEnviar, onDesc
             </div>
           </div>
         ) : (
-          mensajes.map((m, i) => <Mensaje key={`${i}-${m.rol}`} mensaje={m} />)
+          mensajes.map((m, i) => <Mensaje key={`${i}-${m.rol}`} mensaje={m} autor={tema.personaje} />)
         )}
         {generando && (
           <div className="generando" role="status"><span className="puntos" aria-hidden="true"><i /><i /><i /></span>Procesando solicitud…</div>

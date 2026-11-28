@@ -1,6 +1,18 @@
-import { useEffect, useRef, useState, type PointerEvent } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type ComponentType, type PointerEvent } from 'react'
+import { MedidorRespuesta, type Telemetria } from '../telemetria'
+import type { IdTema, Tema } from '../temas'
 import { GeneradorVoz } from '../voz'
-import { EsferaJarvis } from './EsferaJarvis'
+import type { PropsAvatar } from './avatares/tipos'
+
+/* Cada avatar (y su hoja de estilos) es un trozo aparte: solo se descarga al elegir ese modelo. */
+const AVATARES: Record<IdTema, ComponentType<PropsAvatar>> = {
+  general: lazy(() => import('./avatares/AvatarNexo')),
+  eco: lazy(() => import('./avatares/AvatarBender')),
+  reglas: lazy(() => import('./avatares/AvatarJarvis')),
+  llm: lazy(() => import('./avatares/AvatarUltron')),
+}
+
+const formatoMs = (ms: number | null) => (ms === null ? '—' : ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(2)} s`)
 
 interface Props {
   conversacionId: string | null
@@ -12,10 +24,11 @@ interface Props {
   tokens: number
   limite: number
   conectado: boolean | null
+  tema: Tema
 }
 
 const DURACION_VISUALIZACION_MS = 1400
-export function NexoFace({ conversacionId, hablando, procesando, comando, respuesta, modelo, tokens, limite, conectado }: Props) {
+export function NexoFace({ conversacionId, hablando, procesando, comando, respuesta, modelo, tokens, limite, conectado, tema }: Props) {
   const [colaHablando, setColaHablando] = useState(false)
   const [voz] = useState(() => new GeneradorVoz())
   const marco = useRef<HTMLDivElement>(null)
@@ -26,6 +39,19 @@ export function NexoFace({ conversacionId, hablando, procesando, comando, respue
   const respuestaAnterior = useRef(respuesta)
   const activa = hablando || colaHablando
   const pensando = procesando && !activa
+  const enviando = hablando || procesando
+  const [medidor] = useState(() => new MedidorRespuesta())
+  const [telemetria, setTelemetria] = useState<Telemetria | null>(null)
+
+  // Telemetría real del cliente: desde que se envía hasta el primer fragmento y hasta el final.
+  useEffect(() => {
+    if (enviando) medidor.iniciar(performance.now())
+    else if (medidor.activo) setTelemetria(medidor.terminar(performance.now(), respuesta.length))
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- solo interesa el cambio de `enviando`
+  }, [enviando, medidor])
+  useEffect(() => {
+    if (enviando && respuesta) medidor.fragmento(performance.now())
+  }, [enviando, respuesta, medidor])
 
   useEffect(() => {
     if (conversacionAnterior.current !== conversacionId) {
@@ -82,7 +108,9 @@ export function NexoFace({ conversacionId, hablando, procesando, comando, respue
     inclinacion.current = { x: 0, y: 0 }
     actualizarInclinacion()
   }
-  const estado = activa ? 'hablando' : pensando ? 'pensando' : 'en espera'
+  const estadoNucleo = activa ? 'hablando' : pensando ? 'pensando' : 'espera'
+  const textoEstado = tema.estados[estadoNucleo]
+  const Avatar = AVATARES[tema.id]
 
   const porcentaje = Math.min(100, Math.round((tokens / Math.max(1, limite)) * 100))
   const enlace = conectado === null ? 'COMPROBANDO' : conectado ? 'API EN LÍNEA' : 'SIN CONEXIÓN'
@@ -90,14 +118,14 @@ export function NexoFace({ conversacionId, hablando, procesando, comando, respue
   return (
     <section
       className={`nexo-visual${activa ? ' nexo-visual--hablando' : ''}${pensando ? ' nexo-visual--pensando' : ''}`}
-      aria-label={`Núcleo visual de NEXO, ${estado}`}
+      aria-label={`Núcleo visual de ${tema.personaje}, ${textoEstado.toLowerCase()}`}
       onPointerMove={seguirCursor}
       onPointerLeave={centrar}
     >
       <div className="nexo-visual__marco" aria-hidden="true"><i /><i /><i /><i /></div>
 
       <div className="nexo-visual__cabecera">
-        <span className="nexo-visual__identidad"><i /> NEXO <b>/</b> NÚCLEO COGNITIVO</span>
+        <span className="nexo-visual__identidad"><i /> {tema.personaje} <b>/</b> {tema.rol}</span>
         <span className="nexo-visual__canal"><i /> {enlace}</span>
       </div>
 
@@ -111,19 +139,28 @@ export function NexoFace({ conversacionId, hablando, procesando, comando, respue
 
       <div className="nexo-visual__centro" ref={marco}>
         <div className="nexo-visual__nucleo" ref={nucleo}>
-          <EsferaJarvis estado={activa ? 'hablando' : pensando ? 'pensando' : 'espera'} voz={voz} />
+          <Suspense fallback={<span className="avatar-cargando" aria-hidden="true" />}>
+            <Avatar estado={estadoNucleo} voz={voz} />
+          </Suspense>
         </div>
       </div>
 
       <div className="nexo-visual__hud nexo-visual__hud--derecho">
         <span className="nexo-visual__etiqueta">ESTADO</span>
         <strong className="nexo-visual__estado" role="status" aria-live="polite">
-          {activa ? 'RESPONDIENDO' : pensando ? 'PROCESANDO' : 'EN ESPERA'}
+          {textoEstado}
         </strong>
         <span className="nexo-visual__etiqueta nexo-visual__etiqueta--comando">ÚLTIMO COMANDO</span>
         <span className="nexo-visual__comando" title={comando || 'Sin comandos'}>
           {comando || 'SIN COMANDOS'}
         </span>
+        {tema.id === 'llm' && (
+          <dl className="telemetria" aria-label="Telemetría de la última respuesta, medida en el navegador">
+            <dt>1.er fragmento</dt><dd>{formatoMs(telemetria?.primerFragmentoMs ?? null)}</dd>
+            <dt>Duración</dt><dd>{telemetria ? formatoMs(telemetria.totalMs) : '—'}</dd>
+            <dt>Caracteres/s</dt><dd>{telemetria?.caracteresPorSegundo ?? '—'}</dd>
+          </dl>
+        )}
       </div>
     </section>
   )

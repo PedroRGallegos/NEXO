@@ -1,0 +1,86 @@
+/* LLM · Ultron. Se carga solo con su avatar. La identidad más elaborada: anguloso, rojo, jerarquía clara.
+   Animaciones solo con actividad (pensando/hablando) y solo transform/opacity. */
+.ultron { width: 100%; height: auto; overflow: visible; --voz: 0; }
+.ultron__marcas { stroke: rgba(214, 220, 228, 0.4); stroke-width: 0.8; fill: none; }
+.ultron__anillo { fill: none; transform-box: fill-box; transform-origin: center; }
+.ultron__anillo--a { stroke: #ff2640; stroke-width: 1.6; stroke-dasharray: 46 7 12 7 4 7; opacity: 0.7; }
+.ultron__anillo--b { stroke: rgba(214, 220, 228, 0.4); stroke-width: 1; stroke-dasharray: 2 5; }
+.ultron__datos { stroke: rgba(255, 38, 64, 0.45); stroke-width: 1; stroke-dasharray: 3 4; fill: none; }
+.ultron__halo { opacity: calc(0.5 + var(--voz) * 0.5); }
+.ultron__barrido { opacity: 0; transform-box: fill-box; transform-origin: center; }
+
+/* Busto (diseño UCM) */
+.ultron__busto path, .ultron__busto ellipse { stroke-width: 0.9; }
+.ultron__lineas { fill: none; stroke: rgba(150, 158, 168, 0.55); stroke-width: 0.9; }
+.ultron__grietas { fill: none; stroke: #ff3020; stroke-width: 1.1; stroke-linecap: round; opacity: calc(0.45 + var(--voz) * 0.5); }
+.ultron__cables { fill: none; stroke: #4b5159; stroke-width: 2.4; stroke-linecap: round; }
+.ultron__brasa { opacity: calc(0.55 + var(--voz) * 0.45); }
+.ultron__ojos { opacity: calc(0.85 + var(--voz) * 0.15); transition: opacity 0.3s; }
+.ultron__brillo-ojo { opacity: calc(0.65 + var(--voz) * 0.35); }
+.ultron__garganta { opacity: calc(0.15 + var(--voz) * 0.8); }
+.ultron__mandibula { transform: translateY(calc(var(--voz) * 4px)); }
+.ultron__cabeza { transform-box: view-box; transform-origin: 50% 66%; transform: rotate(calc(var(--voz) * -1.5deg)); }
+
+.ultron--espera .ultron__brillo-ojo { opacity: 0.55; }
+.ultron--pensando .ultron__anillo--a { animation: ultron-giro 6s linear infinite; }
+.ultron--pensando .ultron__anillo--b { animation: ultron-giro 9s linear infinite reverse; }
+.ultron--pensando .ultron__barrido { opacity: 1; animation: ultron-giro 1.8s linear infinite; }
+.ultron--pensando .ultron__datos { animation: ultron-flujo 0.8s linear infinite; }
+.ultron--pensando .ultron__brillo-ojo { animation: ultron-ojos 1.2s ease-in-out infinite; }
+.ultron--hablando .ultron__anillo--a { animation: ultron-giro 14s linear infinite; }
+.ultron--hablando .ultron__anillo--b { animation: ultron-giro 20s linear infinite reverse; }
+@keyframes ultron-giro { to { transform: rotate(360deg); } }
+@keyframes ultron-flujo { to { stroke-dashoffset: -14; } }
+@keyframes ultron-ojos { 50% { opacity: 1; } }
+
+/* --- Chat: más jerarquía y precisión que JARVIS y Bender, sin estorbar la lectura ---------------------- */
+.chat[data-tema='llm'] .nexo-visual__hud { border-left: 2px solid #ff2640; clip-path: var(--corte); }
+.chat[data-tema='llm'] .nexo-visual__hud strong { color: #ff3550; letter-spacing: 0.06em; }
+.chat[data-tema='llm'] .nexo-visual__hud--derecho { border-left: none; border-right: 2px solid #ff2640; }
+.chat[data-tema='llm'] .mensaje--nexo { border-left: 3px solid #ff2640; max-width: min(820px, 94%); }
+.chat[data-tema='llm'] .mensaje--nexo .mensaje__autor { color: #ff3550; }
+.chat[data-tema='llm'] .mensaje__autor::before { content: '▲'; font-size: 9px; vertical-align: 1px; }
+.chat[data-tema='llm'] .mensaje--usuario .mensaje__autor { color: #d6dce4; }
+.chat[data-tema='llm'] .bienvenida h1 { color: #ff3550; animation: none; letter-spacing: 0.4em; }
+.chat[data-tema='llm'] .cabecera::after, .chat[data-tema='llm'] .composer::before { width: 220px; }
+
+/* Telemetría (datos reales medidos en el navegador) */
+.telemetria { display: grid; grid-template-columns: auto auto; gap: 1px 10px; margin-top: 4px; font-size: 9.5px; letter-spacing: 0.06em; color: var(--texto-suave); }
+.telemetria dt { margin: 0; }
+.telemetria dd { margin: 0; color: #d6dce4; text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 600px) { .telemetria { display: none; } }
+
+/* --- Retrato del UCM dentro de los anillos ------------------------------------------------------------ */
+.ultron-avatar { position: relative; width: 100%; aspect-ratio: 1; --voz: 0; }
+.ultron-avatar > .ultron { position: absolute; inset: 0; }
+.ultron-foto {
+  position: absolute; left: 50%; top: 50%; width: 70%; aspect-ratio: 1; transform: translate(-50%, -50%);
+  border-radius: 50%; overflow: hidden; isolation: isolate;
+  -webkit-mask-image: radial-gradient(circle, #000 58%, transparent 71%); mask-image: radial-gradient(circle, #000 58%, transparent 71%);
+}
+.ultron-foto img { display: block; width: 100%; height: 100%; object-fit: cover; filter: contrast(1.08) saturate(0.85); }
+/* Tinte rojo sobre el fondo azul del fotograma: el metal queda gris rojizo y los ojos siguen siendo lo más vivo. */
+.ultron-foto::after {
+  content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; mix-blend-mode: color;
+  background: radial-gradient(circle at 50% 42%, rgba(150, 0, 20, 0) 0 30%, rgba(150, 0, 20, 0.55) 62%);
+}
+.ultron-foto__ojo {
+  position: absolute; z-index: 2; width: 13%; aspect-ratio: 1; border-radius: 50%; translate: -50% -50%; pointer-events: none;
+  background: radial-gradient(circle, rgba(255, 235, 200, 0.9) 0, rgba(255, 70, 40, 0.65) 30%, rgba(255, 20, 40, 0) 70%);
+  mix-blend-mode: screen; opacity: calc(0.35 + var(--voz) * 0.65);
+}
+.ultron-foto__hueco, .ultron-foto__mandibula {
+  position: absolute; inset: 0; pointer-events: none; translate: none;
+  clip-path: polygon(41.5% 51%, 59.5% 50%, 60.5% 59.5%, 52% 61.5%, 44.5% 60.5%);
+}
+.ultron-foto__hueco { background: radial-gradient(ellipse at 51% 52%, #ff3a1a 0, #6a0610 4%, #0a0203 9%); }
+.ultron-foto__mandibula { background-size: 100% 100%; filter: contrast(1.08) saturate(0.85); transform: translateY(calc(var(--voz) * 3.2%)); }
+.ultron-foto__ojo--izq { left: 38.5%; top: 32%; }
+.ultron-foto__ojo--der { left: 61.8%; top: 27.5%; }
+.ultron--pensando .ultron-foto__ojo { animation: ultron-ojos 1.2s ease-in-out infinite; }
+.ultron--espera .ultron-foto__ojo { opacity: 0.3; }
+.ultron-credito {
+  position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%); width: max-content; white-space: nowrap;
+  font-size: 8px; line-height: 1.2; letter-spacing: 0.02em; color: var(--texto-suave); text-align: center; opacity: 0.8;
+}
+@media (max-width: 600px) { .ultron-credito { display: none; } }

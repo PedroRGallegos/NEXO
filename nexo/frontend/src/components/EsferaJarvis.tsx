@@ -8,6 +8,10 @@ interface Props {
   estado: EstadoEsfera
   /** Voz simulada: mientras tiene texto en cola la esfera «habla» al ritmo de las sílabas. */
   voz?: GeneradorVoz
+  /** Colores; por defecto, la paleta general de NEXO. */
+  paleta?: PaletaEsfera
+  /** Nombre que se lee en la descripción accesible. */
+  nombre?: string
 }
 
 /* Esfera holográfica generada por código (diseño propio): partículas y trazos en capa esférica,
@@ -20,7 +24,47 @@ const N_RADIALES = 70
 const N_CHISPAS = 46
 const DPR_MAX = 2
 const LADO_MAX = 900 // píxeles de respaldo máximos del canvas
-const COLORES = ['rgba(139, 92, 246,', 'rgba(0, 128, 255,', 'rgba(221, 214, 254,', 'rgba(90,225,255,']
+/** Colores de la esfera como tripletes «r, g, b». Cada identidad visual aporta la suya. */
+export interface PaletaEsfera {
+  trazos: [string, string, string, string]
+  radiales: string
+  marcas: string
+  orbitas: string
+  nucleo: [string, string, string]
+  filamentos: string
+  centro: string
+  ondas: string
+  ecualizador: string
+  chispas: string
+}
+
+/** Paleta general de NEXO: cian, azul y violeta. */
+export const PALETA_NEXO: PaletaEsfera = {
+  trazos: ['139, 92, 246', '0, 128, 255', '221, 214, 254', '90, 225, 255'],
+  radiales: '139, 92, 246',
+  marcas: '167, 139, 250',
+  orbitas: '139, 92, 246',
+  nucleo: ['237, 233, 254', '139, 92, 246', '0, 128, 255'],
+  filamentos: '147, 197, 253',
+  centro: '255, 250, 226',
+  ondas: '147, 197, 253',
+  ecualizador: '90, 225, 255',
+  chispas: '224, 231, 255',
+}
+
+/** Paleta JARVIS: oro, ámbar y amarillo cálido (recupera la línea dorada de las primeras revisiones). */
+export const PALETA_JARVIS: PaletaEsfera = {
+  trazos: ['255, 176, 46', '255, 128, 24', '255, 236, 179', '255, 209, 102'],
+  radiales: '255, 170, 40',
+  marcas: '255, 214, 140',
+  orbitas: '255, 160, 40',
+  nucleo: ['255, 248, 225', '255, 180, 60', '255, 110, 0'],
+  filamentos: '255, 222, 150',
+  centro: '255, 252, 235',
+  ondas: '255, 210, 130',
+  ecualizador: '255, 196, 77',
+  chispas: '255, 240, 200',
+}
 
 /** Parámetros que cambian con el estado; se interpolan para que las transiciones sean suaves. */
 interface Parametros {
@@ -142,6 +186,7 @@ function dibujar(
   chispas: Float32Array,
   limpiar: boolean,
   ondas: Onda[] = [],
+  pal: PaletaEsfera = PALETA_NEXO,
 ) {
   const { bx, by, bz, tx, ty, tz, largo, fase, clase, rx, rl, anillos } = escena
   const c = lado / 2
@@ -195,7 +240,7 @@ function dibujar(
         ctx.lineTo(sx + 0.01, sy)
       }
       const alfa = (cara ? 0.55 : 0.2) * brillo * (k === 3 ? 0.55 : 1)
-      ctx.strokeStyle = `${COLORES[k]}${Math.min(1, alfa)})`
+      ctx.strokeStyle = `rgba(${pal.trazos[k]},${Math.min(1, alfa)})`
       ctx.lineWidth = (cara ? 1.35 : 0.9) * dpr
       ctx.stroke()
     }
@@ -212,7 +257,7 @@ function dibujar(
     ctx.moveTo(x0, y0)
     ctx.lineTo(sx, sy)
   }
-  ctx.strokeStyle = `rgba(139, 92, 246,${0.14 * brillo})`
+  ctx.strokeStyle = `rgba(${pal.radiales},${0.14 * brillo})`
   ctx.lineWidth = 0.8 * dpr
   ctx.stroke()
 
@@ -235,7 +280,7 @@ function dibujar(
         else ctx.lineTo(sx, sy)
       }
     }
-    ctx.strokeStyle = `${COLORES[an.color]}${Math.min(1, 0.5 * brillo)})`
+    ctx.strokeStyle = `rgba(${pal.trazos[an.color]},${Math.min(1, 0.5 * brillo)})`
     ctx.lineWidth = an.grosor * dpr
     ctx.stroke()
 
@@ -251,7 +296,7 @@ function dibujar(
         ctx.moveTo(x0, y0)
         ctx.lineTo(sx, sy)
       }
-      ctx.strokeStyle = `rgba(167, 139, 250,${0.32 * brillo})`
+      ctx.strokeStyle = `rgba(${pal.marcas},${0.32 * brillo})`
       ctx.lineWidth = 0.9 * dpr
       ctx.stroke()
     }
@@ -269,7 +314,7 @@ function dibujar(
       if (s % 6 < 4) { if (s % 6 === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy) }
     }
   }
-  ctx.strokeStyle = `rgba(139, 92, 246,${0.2 * brillo})`
+  ctx.strokeStyle = `rgba(${pal.orbitas},${0.2 * brillo})`
   ctx.lineWidth = 0.8 * dpr
   ctx.stroke()
 
@@ -277,9 +322,9 @@ function dibujar(
   const pulsoNucleo = 0.85 + 0.15 * Math.sin(t * (2.6 + p.latido)) * p.latido + 0.7 * voz
   const rNucleo = R * (0.2 + 0.06 * pulsoNucleo * p.brillo)
   const g = ctx.createRadialGradient(c, c, 0, c, c, rNucleo * 1.9)
-  g.addColorStop(0, `rgba(237, 233, 254,${Math.min(1, 0.5 * p.brillo)})`)
-  g.addColorStop(0.3, `rgba(139, 92, 246,${0.22 * p.brillo})`)
-  g.addColorStop(1, 'rgba(0, 128, 255,0)')
+  g.addColorStop(0, `rgba(${pal.nucleo[0]},${Math.min(1, 0.5 * p.brillo)})`)
+  g.addColorStop(0.3, `rgba(${pal.nucleo[1]},${0.22 * p.brillo})`)
+  g.addColorStop(1, `rgba(${pal.nucleo[2]},0)`)
   ctx.fillStyle = g
   ctx.beginPath()
   ctx.arc(c, c, rNucleo * 1.9, 0, TAU)
@@ -296,11 +341,11 @@ function dibujar(
       if (s === 0) ctx.moveTo(sx, sy)
       else ctx.lineTo(sx, sy)
     }
-    ctx.strokeStyle = `rgba(147, 197, 253,${0.55 * brillo})`
+    ctx.strokeStyle = `rgba(${pal.filamentos},${0.55 * brillo})`
     ctx.lineWidth = 1.1 * dpr
     ctx.stroke()
   }
-  ctx.fillStyle = `rgba(255,250,226,${Math.min(1, 0.85 * brillo)})`
+  ctx.fillStyle = `rgba(${pal.centro},${Math.min(1, 0.85 * brillo)})`
   ctx.beginPath()
   ctx.arc(c, c, Math.max(1.5, R * 0.018) * dpr * 0.8 + pulsoNucleo * 1.5, 0, TAU)
   ctx.fill()
@@ -311,7 +356,7 @@ function dibujar(
       const u = onda.edad / VIDA_ONDA
       ctx.beginPath()
       ctx.arc(c, c, R * (1.03 + u * 0.2), 0, TAU)
-      ctx.strokeStyle = `rgba(147, 197, 253,${Math.max(0, (1 - u) * 0.5 * onda.amplitud)})`
+      ctx.strokeStyle = `rgba(${pal.ondas},${Math.max(0, (1 - u) * 0.5 * onda.amplitud)})`
       ctx.lineWidth = (1.8 - u * 1.2) * dpr
       ctx.stroke()
     }
@@ -327,7 +372,7 @@ function dibujar(
       ctx.moveTo(c + co * interior, c + si * interior)
       ctx.lineTo(c + co * (interior + largoBarra), c + si * (interior + largoBarra))
     }
-    ctx.strokeStyle = `rgba(90,225,255,${Math.min(1, 0.25 + 0.65 * voz)})`
+    ctx.strokeStyle = `rgba(${pal.ecualizador},${Math.min(1, 0.25 + 0.65 * voz)})`
     ctx.lineWidth = 1.8 * dpr
     ctx.stroke()
   }
@@ -342,7 +387,7 @@ function dibujar(
     ctx.moveTo(sx, sy)
     ctx.lineTo(sx + 0.01, sy)
   }
-  ctx.strokeStyle = `rgba(224, 231, 255,${0.85 * Math.min(1, brillo)})`
+  ctx.strokeStyle = `rgba(${pal.chispas},${0.85 * Math.min(1, brillo)})`
   ctx.lineWidth = 2.1 * dpr
   ctx.stroke()
 }
@@ -368,16 +413,18 @@ function avanzarChispas(chispas: Float32Array, dt: number, tasa: number) {
 }
 
 const DESCRIPCION: Record<EstadoEsfera, string> = {
-  espera: 'Esfera holográfica de NEXO en reposo',
-  pensando: 'Esfera holográfica de NEXO analizando la petición',
-  hablando: 'Esfera holográfica de NEXO respondiendo',
+  espera: 'en reposo',
+  pensando: 'analizando la petición',
+  hablando: 'respondiendo',
 }
 
-export function EsferaJarvis({ estado, voz }: Props) {
+export function EsferaJarvis({ estado, voz, paleta = PALETA_NEXO, nombre = 'NEXO' }: Props) {
   const lienzo = useRef<HTMLCanvasElement>(null)
   const estadoRef = useRef(estado)
   const vozRef = useRef(voz)
   vozRef.current = voz
+  const paletaRef = useRef(paleta)
+  paletaRef.current = paleta
   const redibujar = useRef<(() => void) | null>(null)
 
   useEffect(() => {
@@ -415,7 +462,7 @@ export function EsferaJarvis({ estado, voz }: Props) {
     const pintarEstatico = () => {
       if (!reducido.matches || lado < 8) return
       Object.assign(parametros, OBJETIVO[estadoRef.current], { vibracion: 0, estela: 1, voz: 0 })
-      dibujar(ctx, escena, lado, dpr, 3.2, parametros, chispas, false)
+      dibujar(ctx, escena, lado, dpr, 3.2, parametros, chispas, false, [], paletaRef.current)
     }
     redibujar.current = pintarEstatico
 
@@ -454,7 +501,7 @@ export function EsferaJarvis({ estado, voz }: Props) {
         if (ondas[i].edad > VIDA_ONDA) ondas.splice(i, 1)
       }
       avanzarChispas(chispas, dt, parametros.chispas)
-      dibujar(ctx, escena, lado, dpr, t, parametros, chispas, true, ondas)
+      dibujar(ctx, escena, lado, dpr, t, parametros, chispas, true, ondas, paletaRef.current)
       programar()
     }
 
@@ -503,5 +550,5 @@ export function EsferaJarvis({ estado, voz }: Props) {
     }
   }, [])
 
-  return <canvas ref={lienzo} className="esfera-jarvis" role="img" aria-label={DESCRIPCION[estado]} />
+  return <canvas ref={lienzo} className="esfera-jarvis" role="img" aria-label={`Esfera holográfica de ${nombre} ${DESCRIPCION[estado]}`} />
 }

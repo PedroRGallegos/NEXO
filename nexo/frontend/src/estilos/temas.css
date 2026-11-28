@@ -1,0 +1,108 @@
+/* Identidades por modelo. El área de chat lleva `data-tema` (general | eco | reglas | llm) según el modelo REAL
+   de la conversación; aquí solo se redefinen variables y unas pocas reglas comunes. La estructura (barra lateral,
+   paneles, navegación) sigue siendo el centro de control cyberpunk GENERAL. Los detalles propios de cada
+   personaje están en estilos/temas/*.css y se cargan con su avatar, solo cuando se elige ese modelo.
+   --t1 y --t2 son los colores primario y secundario del tema como «r, g, b». */
+:root { --t1: 0, 243, 255; --t2: 139, 92, 246; --esfera-rgb: 139, 92, 246; }
+
+/* --- ECO · Bender: metal gris y plateado con detalles verdes. Sencillo y sin adornos HUD ------------- */
+.chat[data-tema='eco'] {
+  --t1: 126, 232, 120; --t2: 176, 190, 200;
+  --cian: #c4ced6; --magenta: #8fa1ac; --violeta: #7ee878; --acento: #7ee878; --nexo-acento: #7ee878;
+  --borde: #3a454d; --panel: #161b1f; --panel-2: #1e252a; --texto-suave: #a3b0b8;
+  --chaflan: 0px;
+  --peligro: repeating-linear-gradient(90deg, #5f6b73 0 4px, #2a3237 4px 8px);
+  background: linear-gradient(180deg, rgba(160, 172, 182, 0.06), transparent 40%), #0d1114;
+}
+/* --- REGLAS · JARVIS: negro grafito, oro y ámbar. Cálido y tranquilo ---------------------------------- */
+.chat[data-tema='reglas'] {
+  --t1: 255, 190, 80; --t2: 255, 138, 31;
+  --cian: #ffcf70; --magenta: #ff9d3d; --violeta: #ffd98a; --acento: #ffb02e; --nexo-acento: #ffb02e;
+  --borde: #3b2e17; --panel: #12100b; --panel-2: #1b1710; --texto-suave: #b8a88a;
+  --esfera-rgb: 255, 170, 50;
+  --peligro: repeating-linear-gradient(135deg, rgba(255, 176, 46, 0.8) 0 6px, transparent 6px 12px);
+  background: radial-gradient(900px 420px at 50% 0%, rgba(255, 166, 40, 0.09), transparent 70%), #0b0a08;
+}
+/* --- LLM · Ultron: negro, rojo oscuro y luminoso, gris metálico y plata. Anguloso y preciso --------- */
+.chat[data-tema='llm'] {
+  --t1: 255, 38, 64; --t2: 214, 220, 228;
+  --cian: #ff3550; --magenta: #a3101f; --violeta: #d6dce4; --acento: #ff2640; --nexo-acento: #ff2640;
+  --borde: #3d151b; --panel: #0e0809; --panel-2: #170c0e; --texto-suave: #b19ca0;
+  --chaflan: 14px; --esfera-rgb: 255, 38, 64;
+  --peligro: repeating-linear-gradient(135deg, #ff2640 0 3px, transparent 3px 9px);
+  background:
+    linear-gradient(rgba(255, 38, 64, 0.03) 1px, transparent 1px) 0 0 / 28px 28px,
+    linear-gradient(90deg, rgba(255, 38, 64, 0.03) 1px, transparent 1px) 0 0 / 28px 28px,
+    radial-gradient(1000px 480px at 50% 0%, rgba(160, 10, 30, 0.16), transparent 70%), #070405;
+}
+/* La forma biselada depende de --chaflan: se recalcula dentro del chat para que cada tema tenga la suya. */
+.chat[data-tema] { --corte: polygon(0 0, calc(100% - var(--chaflan)) 0, 100% var(--chaflan), 100% 100%, var(--chaflan) 100%, 0 calc(100% - var(--chaflan))); }
+
+/* --- Reglas comunes que en otras hojas tenían colores fijos ------------------------------------------- */
+.chat[data-tema] ::selection { background: rgb(var(--t1)); color: #000; }
+.chat[data-tema] .mensajes { scrollbar-color: rgba(var(--t1), 0.45) transparent; }
+.chat[data-tema] .cabecera { background: rgba(0, 0, 0, 0.55); }
+.chat[data-tema] .nexo-visual {
+  --nexo-acento: rgb(var(--t1)); /* componentes.css la fija en el propio .nexo-visual: hay que redefinirla aquí */
+  border-bottom-color: rgba(var(--t1), 0.22);
+  background:
+    radial-gradient(ellipse at 50% 45%, rgba(var(--t1), 0.11), transparent 34%),
+    radial-gradient(ellipse at 50% 64%, rgba(var(--t2), 0.07), transparent 44%),
+    repeating-linear-gradient(0deg, transparent 0 39px, rgba(var(--t1), 0.025) 40px),
+    repeating-linear-gradient(90deg, transparent 0 79px, rgba(var(--t1), 0.022) 80px);
+}
+.chat[data-tema] .nexo-visual::before, .chat[data-tema] .nexo-visual::after { background: linear-gradient(90deg, transparent, rgba(var(--t1), 0.4), transparent); }
+.chat[data-tema] .nexo-visual__hud {
+  background: linear-gradient(135deg, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.15));
+  border-top-color: rgba(var(--t1), 0.26); border-bottom-color: rgba(var(--t1), 0.1);
+}
+.chat[data-tema] .nexo-visual__hud::after { background: linear-gradient(90deg, rgba(var(--t1), 0.6), transparent); }
+.chat[data-tema] .nexo-visual__hud strong { text-shadow: 0 0 9px rgba(var(--t1), 0.35); }
+.chat[data-tema] .nexo-visual--hablando .nexo-visual__estado { color: rgb(var(--t1)); text-shadow: 0 0 12px rgba(var(--t1), 0.5); }
+.chat[data-tema] .nexo-visual__barra { background: rgba(var(--t1), 0.14); }
+.chat[data-tema] .mensaje--nexo { border-color: rgba(var(--t1), 0.45); background: linear-gradient(135deg, rgba(var(--t1), 0.07), rgba(0, 0, 0, 0.5)); }
+.chat[data-tema] .mensaje--usuario { border-color: rgba(var(--t2), 0.45); background: linear-gradient(135deg, rgba(var(--t2), 0.08), rgba(0, 0, 0, 0.4)); }
+.chat[data-tema] .mensaje--usuario .mensaje__autor { color: rgb(var(--t2)); }
+.chat[data-tema] .herramienta { border-color: rgba(var(--t1), 0.4); background: rgba(var(--t1), 0.05); }
+.chat[data-tema] .herramienta--error { border-color: rgba(255, 59, 92, 0.7); background: rgba(255, 59, 92, 0.07); }
+.chat[data-tema] .boton--primario { background: linear-gradient(90deg, rgba(var(--t1), 0.22), rgba(var(--t2), 0.12)); }
+.chat[data-tema] .boton:hover:not(:disabled) { background: rgba(var(--t1), 0.12); }
+.chat[data-tema] .boton--primario:hover:not(:disabled) { background: var(--acento); color: #000; }
+.chat[data-tema] .composer, .chat[data-tema] .cabecera { border-color: var(--borde); }
+.chat[data-tema] .composer textarea { background: rgba(0, 0, 0, 0.5); }
+.chat[data-tema] .composer textarea:focus { background: rgba(var(--t1), 0.04); }
+.chat[data-tema] .bienvenida h1 { text-shadow: 0 0 14px rgba(var(--t1), 0.45); }
+.chat[data-tema] .ejemplo:hover:not(:disabled) { background: rgba(var(--t1), 0.1); }
+.chat[data-tema] .arranque { color: rgb(var(--t1)); background: rgba(var(--t1), 0.04); }
+.chat[data-tema] .medidor__relleno { background: linear-gradient(90deg, rgb(var(--t2)), rgb(var(--t1))); }
+.chat[data-tema] .chip { color: rgb(var(--t1)); border-color: rgba(var(--t1), 0.7); }
+.chat[data-tema] .nexo-visual__marco i { border-color: rgb(var(--t1)); }
+.chat[data-tema] .nexo-visual__identidad > i { background: rgb(var(--t1)); box-shadow: 0 0 8px rgb(var(--t1)); }
+
+/* --- Selector de modelo (cabecera). Cada opción lleva el color de su identidad, no el del tema actual -- */
+[data-tema-opcion='general'] { --op: 0, 243, 255; }
+[data-tema-opcion='eco'] { --op: 126, 232, 120; }
+[data-tema-opcion='reglas'] { --op: 255, 176, 46; }
+[data-tema-opcion='llm'] { --op: 255, 38, 64; }
+.selector-modelo { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.selector-modelo__opcion {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;
+  border: 1px solid var(--borde); background: rgba(0, 0, 0, 0.35); color: var(--texto-suave);
+  font-family: var(--fuente-hud); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+.selector-modelo__opcion > i { width: 7px; height: 7px; border-radius: 50%; background: rgba(var(--op), 0.45); }
+.selector-modelo__tema { opacity: 0.7; text-transform: none; letter-spacing: 0.02em; }
+.selector-modelo__opcion:hover:not(:disabled) { border-color: rgba(var(--op), 0.7); color: var(--texto); }
+.selector-modelo__opcion--activa { border-color: rgb(var(--op)); color: rgb(var(--op)); background: rgba(var(--op), 0.1); }
+.selector-modelo__opcion--activa > i { background: rgb(var(--op)); box-shadow: 0 0 8px rgb(var(--op)); }
+.selector-modelo__opcion:disabled { opacity: 0.4; }
+.selector-modelo__opcion:focus-visible { outline: 2px solid rgb(var(--op)); outline-offset: 2px; }
+
+/* --- Espacio reservado mientras llega el avatar diferido -------------------------------------------- */
+.avatar-cargando { width: 46%; aspect-ratio: 1; border-radius: 50%; border: 1px dashed rgba(var(--t1), 0.4); }
+
+@media (max-width: 760px) {
+  .selector-modelo__tema { display: none; }
+  .selector-modelo__opcion { padding: 4px 7px; }
+}

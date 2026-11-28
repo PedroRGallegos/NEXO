@@ -5,6 +5,7 @@ import './estilos/base.css'
 import './estilos/layout.css'
 import './estilos/componentes.css'
 import './estilos/cyberpunk.css'
+import './estilos/temas.css'
 import './estilos/responsive.css'
 
 createRoot(document.getElementById('raiz')!).render(

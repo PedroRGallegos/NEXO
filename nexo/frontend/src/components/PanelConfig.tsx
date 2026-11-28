@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { api } from '../api/cliente'
 import type { Herramienta, Modelo } from '../api/tipos'
 import { agruparModelos, estaDisponible } from '../modelos'
+import { temaDeModelo } from '../temas'
 
 const DESCRIPCION_MODELO: Record<string, string> = {
   reglas: 'Decide con reglas: detecta la intención y pide la herramienta adecuada.',
@@ -10,24 +11,19 @@ const DESCRIPCION_MODELO: Record<string, string> = {
 }
 
 interface Props {
+  modelos: Modelo[]
+  falloModelos: boolean
   modeloActual: string | null
   onModelo: (modelo: string) => void
   onCerrar: () => void
 }
 
-export function PanelConfig({ modeloActual, onModelo, onCerrar }: Props) {
-  const [modelos, setModelos] = useState<Modelo[]>([])
+export function PanelConfig({ modelos, falloModelos, modeloActual, onModelo, onCerrar }: Props) {
   const [herramientas, setHerramientas] = useState<Herramienta[]>([])
   const [fallo, setFallo] = useState(false)
 
   useEffect(() => {
-    Promise.all([api.modelos(), api.herramientas()]).then(
-      ([m, h]) => {
-        setModelos(m)
-        setHerramientas(h)
-      },
-      () => setFallo(true),
-    )
+    api.herramientas().then(setHerramientas, () => setFallo(true))
   }, [])
 
   const { locales, remotos } = agruparModelos(modelos)
@@ -50,6 +46,7 @@ export function PanelConfig({ modeloActual, onModelo, onCerrar }: Props) {
           {!disponible && <em className="opcion__etiqueta">NO CONFIGURADO</em>}
         </strong>
         <span>{DESCRIPCION_MODELO[m.id] ?? ''}</span>
+        <span className="opcion__detalle">Identidad visual: {temaDeModelo(m.id).etiqueta}</span>
         {!disponible && m.motivo && <span className="opcion__motivo">{m.motivo}</span>}
         {disponible && m.detalle && <span className="opcion__detalle">Modelo: {m.detalle}</span>}
       </button>
@@ -63,7 +60,7 @@ export function PanelConfig({ modeloActual, onModelo, onCerrar }: Props) {
         <button className="boton boton--icono" onClick={onCerrar} aria-label="Cerrar panel">✕</button>
       </header>
 
-      {fallo && <p className="vacio">No se pudo cargar la configuración.</p>}
+      {(fallo || falloModelos) && <p className="vacio">No se pudo cargar la configuración.</p>}
 
       <h3 className="etiqueta">Modelo de la conversación</h3>
       {locales.length > 0 && (

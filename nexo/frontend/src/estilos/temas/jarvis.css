@@ -1,0 +1,24 @@
+/* REGLAS · JARVIS. Se carga solo con su avatar. Elegante y cercano: bordes suaves, brillos cálidos, sin glitch. */
+.avatar-jarvis { position: relative; width: 100%; height: 100%; display: grid; place-items: center; }
+.avatar-jarvis > * { grid-area: 1 / 1; }
+.avatar-jarvis__halo {
+  width: 104%; aspect-ratio: 1; border-radius: 50%; pointer-events: none;
+  border: 1px solid rgba(255, 190, 80, 0.18);
+  box-shadow: inset 0 0 40px rgba(255, 170, 50, 0.06);
+}
+/* Pulso discreto solo con actividad: en reposo no hay animación CSS. */
+.avatar-jarvis--pensando .avatar-jarvis__halo, .avatar-jarvis--hablando .avatar-jarvis__halo { animation: jarvis-pulso 2.4s ease-out infinite; }
+@keyframes jarvis-pulso {
+  0% { transform: scale(0.94); opacity: 0.9; }
+  100% { transform: scale(1.08); opacity: 0; }
+}
+
+.chat[data-tema='reglas'] .nexo-visual__hud { border-radius: 10px; border: 1px solid rgba(255, 190, 80, 0.2); background: linear-gradient(135deg, rgba(40, 30, 12, 0.6), rgba(10, 8, 5, 0.2)); }
+.chat[data-tema='reglas'] .mensaje { clip-path: none; border-radius: 12px; }
+.chat[data-tema='reglas'] .mensaje--nexo { box-shadow: 0 0 22px rgba(255, 170, 50, 0.06); }
+.chat[data-tema='reglas'] .mensaje__autor::before { content: '◈'; }
+.chat[data-tema='reglas'] .mensaje__autor::after { content: ''; }
+.chat[data-tema='reglas'] .boton, .chat[data-tema='reglas'] .composer textarea, .chat[data-tema='reglas'] .ejemplo { clip-path: none; border-radius: 10px; }
+.chat[data-tema='reglas'] .bienvenida h1 { animation: none; letter-spacing: 0.3em; font-weight: 500; }
+.chat[data-tema='reglas'] .herramienta { border-image: none; border-left: 3px solid rgba(255, 176, 46, 0.8); border-radius: 8px; }
+.chat[data-tema='reglas'] .cabecera::after, .chat[data-tema='reglas'] .composer::before { background: linear-gradient(90deg, rgba(255, 176, 46, 0.9), transparent); height: 2px; }

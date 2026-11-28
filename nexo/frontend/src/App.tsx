@@ -6,12 +6,14 @@ import { PanelConfig } from './components/PanelConfig'
 import { PanelStats } from './components/PanelStats'
 import { Sidebar } from './components/Sidebar'
 import { useChat } from './hooks/useChat'
+import { useModelos } from './hooks/useModelos'
 import { esComandoLimpiar } from './comandos'
 
 export type Panel = 'config' | 'stats' | null
 
 export default function App() {
   const chat = useChat()
+  const { modelos, fallo: falloModelos } = useModelos(chat.conectado)
   const [panel, setPanel] = useState<Panel>(null)
   const [menuAbierto, setMenuAbierto] = useState(false)
   const [huevo, setHuevo] = useState<TipoHuevo | null>(null)
@@ -57,9 +59,11 @@ export default function App() {
         onMenu={() => setMenuAbierto(true)}
         conectado={chat.conectado}
         aviso={chat.aviso}
+        modelos={modelos}
+        onModelo={(m) => void chat.cambiarModelo(m)}
       />
       {panel === 'config' && (
-        <PanelConfig modeloActual={chat.activa?.modelo ?? null} onModelo={(m) => void chat.cambiarModelo(m)} onCerrar={() => setPanel(null)} />
+        <PanelConfig modelos={modelos} falloModelos={falloModelos} modeloActual={chat.activa?.modelo ?? null} onModelo={(m) => void chat.cambiarModelo(m)} onCerrar={() => setPanel(null)} />
       )}
       {huevo && <Huevo tipo={huevo} onTerminar={cerrarHuevo} />}
       {panel === 'stats' && <PanelStats version={chat.version} onCerrar={() => setPanel(null)} />}

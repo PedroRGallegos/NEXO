@@ -128,3 +128,24 @@ Dependencias del backend que afectan a la comunicación con el modelo: `httpx` (
 - Las imágenes de referencia de la esfera las aportaron las personas autoras. No se reproducen ni se incluyen en el proyecto.
 - Logo, esfera y piloto son diseños originales generados por código para este proyecto. La única fotografía del frontend es `fernando-alonso.jpg`, aportada por el equipo (ver sección 3 sobre su fuente y licencia). Las capturas de `nexo/docs/` son de la propia interfaz, pero anteriores al cambio de paleta a azul y violeta.
 - El estado de mantenimiento, las licencias y las versiones de los repositorios pueden cambiar. Antes de incorporar código de cualquiera de ellos, hay que consultar su archivo `LICENSE` y su documentación vigente.
+
+## 9. Recursos para las cuatro identidades (revisión 18)
+
+Verificados el 28/11/2026 con las páginas de GitHub y el campo `license` de la API de GitHub. Solo lectura: no se ha copiado código de ninguno.
+
+| Recurso | Uso en NEXO | Licencia | Dependencias / coste | Decisión |
+|---|---|---|---|---|
+| Futurama API · https://futuramaapi.com (`GET /api/characters/16`) | Imagen de Bender en el tema ECO | Código Apache-2.0. **La imagen es © 20th Television / Disney** | Ninguna: un `fetch` cacheado una semana; webp de ~12 KB en `cdn.futuramaapi.com` | **Usado** con crédito visible y respaldo SVG propio. No ofrece poses, animaciones ni GIF. Términos de uso: pendiente de verificar |
+| https://futurama-api.fly.dev | — | Sin licencia | Devolvía HTTP 500 («MongoDB not connected») | Descartado |
+| https://github.com/EleazarFreitas/futurama-API | — | Sin licencia | El servidor de Heroku da 404 | Descartado |
+| https://github.com/chintamahathi/jarvis-core-interface | Idea del orbe y del HUD | Sin licencia | React, Tailwind, shadcn | Solo inspiración |
+| https://github.com/hasibjaan/jarvis | Idea del HUD | Sin licencia | Python, PySide6 (no es web) | Solo inspiración |
+| https://github.com/SAGAR-TAMANG/ultron-by-sagar-builds | Brillo rojo y anillos de Ultron | MIT | Three.js, MediaPipe y webcam (coste alto) | Solo inspiración; rehecho en SVG y CSS |
+| https://github.com/riagoncalves/cyberdeck-ui | Referencia del sistema cyberpunk general | MIT | Componentes HTML y CSS sin dependencias | Reutilizable, pero no se ha copiado ningún componente |
+| https://github.com/FeriKO-tech/feriko-ui | Referencia de HUD | MIT | React y un CSS (v0.1.0, muy temprana) | Solo referencia |
+| https://github.com/raheem-dotgit/cyberpunk-dashboard | Referencia de dashboard | Sin archivo LICENSE: el README dice MIT, pero GitHub no la detecta | Next, Tailwind, Recharts, shadcn | Solo inspiración; licencia pendiente |
+
+Ultron (tema LLM) usa un fotograma de *Vengadores: la era de Ultrón* (Marvel Studios, 2015) aportado por el equipo, recortado a 480 px (`nexo/frontend/public/ultron/ultron-ucm.webp`). Es © Marvel Studios / Disney, se usa con fines académicos no comerciales y con crédito visible en la interfaz. [COMPLETAR: fuente exacta de la imagen.] Si se publicara el proyecto fuera del ámbito académico, habría que retirarla: el busto SVG de respaldo ya funciona sin ella.
+
+El robot del tema ECO (inspirado en Bender), el busto SVG de respaldo de Ultron y la paleta JARVIS son diseños originales hechos por código para este proyecto. No se han añadido dependencias: el frontend sigue usando solo `react` y `react-dom`.
+
