@@ -25,3 +25,8 @@
  }
 
 
+/* Resplandor (bloom): lienzo pequeño que el navegador amplía con suavizado y mezcla en «screen». */
+.esfera-jarvis__resplandor {
+  position: relative; z-index: 3; display: block; width: 100%; height: 100%; border-radius: 50%;
+  pointer-events: none; mix-blend-mode: screen; filter: blur(3px);
+}

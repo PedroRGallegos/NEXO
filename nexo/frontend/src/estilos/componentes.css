@@ -263,40 +263,34 @@
   }
 
 }
-/* --- Sorpresas (huevos de pascua) --- */
-.huevo { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgba(2, 6, 10, 0.78); animation: huevo-entrada 0.25s ease-out; }
-.huevo__caja { position: relative; width: min(86vw, 340px); padding: 20px; text-align: center; border: 1px solid var(--cian, #00f3ff); border-radius: 12px; background: #050a0f; box-shadow: 0 0 32px rgba(0, 243, 255, 0.35); }
-.huevo__svg { width: 100%; height: auto; overflow: visible; }
-.huevo__texto { margin: 8px 0 0; font-weight: 700; letter-spacing: 0.3em; color: #00f3ff; text-shadow: 0 0 12px rgba(0, 243, 255, 0.7); }
-.huevo__cerrar { position: absolute; top: 6px; right: 6px; }
-.huevo__metal { fill: #2a3b4a; stroke: #00f3ff; stroke-width: 2; }
-.huevo__mano { fill: #00f3ff; }
-.huevo__visor { fill: #07131c; stroke: #00f3ff; stroke-width: 2; }
-.huevo__ojo { fill: #a78bfa; }
-.huevo__luz { fill: #6366f1; }
-.huevo__trazo { stroke: #00f3ff; stroke-width: 3; stroke-linecap: round; fill: none; }
-.huevo__mono { fill: #1b2a38; stroke: #6366f1; stroke-width: 2; }
-.huevo__casco { fill: #e8eef3; stroke: #00f3ff; stroke-width: 3; }
-.huevo__brillo { fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: round; opacity: 0.7; }
-.huevo__brazo-piloto { stroke: #1b2a38; stroke-width: 16; stroke-linecap: round; fill: none; }
-.huevo__guante { fill: #6366f1; }
-.huevo__oro { fill: #a78bfa; stroke: #ddd6fe; stroke-width: 1.5; }
-.huevo__piloto { animation: huevo-salto 0.6s ease-in-out infinite alternate; transform-box: fill-box; }
-.huevo__copa { animation: huevo-brilla 0.8s ease-in-out infinite alternate; }
-.huevo__confeti { animation: huevo-cae 2.2s linear infinite; }
-@keyframes huevo-entrada { from { opacity: 0; } to { opacity: 1; } }
-@keyframes huevo-salto { from { transform: translateY(6px); } to { transform: translateY(-10px); } }
-@keyframes huevo-brilla { from { opacity: 0.7; } to { opacity: 1; } }
-@keyframes huevo-cae { to { transform: translateY(290px) rotate(240deg); } }
-@media (prefers-reduced-motion: reduce) {.huevo, .huevo__piloto, .huevo__copa, .huevo__confeti { animation: none; }
-
+/* --- Sorpresas (huevos de pascua): «Fernando Alonso» con foto real y lema --- */
+.huevo { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgba(2, 6, 10, 0.82); animation: huevo-entrada 0.25s ease-out; }
+.huevo__caja {
+  position: relative; width: min(90vw, 520px); padding: 18px 18px 16px; text-align: center; overflow: hidden;
+  border: 1px solid rgba(255, 200, 80, 0.7); border-radius: 14px; background: radial-gradient(ellipse at 50% 0%, #2a1d08, #07090c 70%);
+  box-shadow: 0 0 44px rgba(255, 180, 40, 0.3);
 }
-
-
-
-.huevo__confeti--0 { fill: #00f3ff; } .huevo__confeti--1 { fill: #6366f1; } .huevo__confeti--2 { fill: #a78bfa; } .huevo__confeti--3 { fill: #fff; }
-
-.huevo__sub { margin: 4px 0 0; font-family: var(--fuente-hud); color: var(--acento); letter-spacing: 0.08em; }
+.huevo__foto { position: relative; z-index: 1; margin: 0; border-radius: 10px; overflow: hidden; border: 2px solid rgba(255, 200, 80, 0.8); animation: huevo-foto 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+.huevo__foto img { display: block; width: 100%; max-height: 56vh; object-fit: cover; }
+.huevo__texto {
+  position: relative; z-index: 1; margin: 14px 0 0; font-family: var(--fuente-hud); font-weight: 800; font-size: clamp(18px, 4.6vw, 26px);
+  letter-spacing: 0.14em; text-transform: uppercase; color: #ffd36a; text-shadow: 0 0 14px rgba(255, 180, 40, 0.75);
+  animation: huevo-lema 0.6s 0.35s ease-out both;
+}
+.huevo__sub { position: relative; z-index: 1; margin: 4px 0 0; font-family: var(--fuente-hud); font-size: 12px; color: #e9dcc0; letter-spacing: 0.12em; text-transform: uppercase; }
+.huevo__cerrar { position: absolute; top: 6px; right: 6px; z-index: 2; }
+/* Confeti dorado, rojo y blanco (CSS, sin imágenes) */
+.huevo__confeti { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.huevo__papel { position: absolute; top: -14px; width: 7px; height: 12px; border-radius: 1px; animation: huevo-cae 2.4s linear infinite; }
+.huevo__papel--0 { background: #ffc83d; } .huevo__papel--1 { background: #e8202a; } .huevo__papel--2 { background: #ffffff; }
+@keyframes huevo-entrada { from { opacity: 0; } to { opacity: 1; } }
+@keyframes huevo-foto { from { transform: scale(0.85); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes huevo-lema { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes huevo-cae { to { transform: translateY(640px) rotate(540deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .huevo, .huevo__foto, .huevo__texto, .huevo__papel { animation: none; }
+  .huevo__confeti { display: none; }
+}
 
 .cabecera__titulo { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .chip--sesion { color: var(--texto-suave); border-color: var(--borde); }

@@ -79,7 +79,7 @@ Equivalencias entre los comandos de la consola y la interfaz:
 | `/stats` | Panel Estadísticas |
 | `/salir` | No aplica en una web |
 
-La esfera del centro refleja el estado del agente: en espera, procesando (mientras decide o ejecuta una herramienta) o respondiendo (mientras llega el texto). Los datos que la rodean son reales: modelo, tokens estimados, estado de la API y último comando. Al enviar «Fernando Alonso» aparece además una animación de sorpresa con un piloto genérico original, y `ModeloReglas` contesta con una foto; no afecta al envío del mensaje. Las respuestas del modelo se muestran con su Markdown resuelto (negrita, listas y títulos, sin asteriscos sueltos). La paleta es cian, azul y violeta, y los menús se adaptan a pantallas pequeñas.
+La esfera del centro refleja el estado del agente: en espera, procesando (mientras decide o ejecuta una herramienta) o respondiendo (mientras llega el texto). Los datos que la rodean son reales: modelo, tokens estimados, estado de la API y último comando. Al enviar «Fernando Alonso» aparece además una sorpresa con una foto real de Alonso celebrando y el lema «Siempre se puede ganar», y `ModeloReglas` contesta con una foto; no afecta al envío del mensaje. Las respuestas del modelo se muestran con su Markdown resuelto (negrita, listas y títulos, sin asteriscos sueltos). La paleta es cian, azul y violeta, y los menús se adaptan a pantallas pequeñas.
 
 ## Ejecución y pruebas
 

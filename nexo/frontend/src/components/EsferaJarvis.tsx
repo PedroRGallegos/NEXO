@@ -36,6 +36,14 @@ export interface PaletaEsfera {
   ondas: string
   ecualizador: string
   chispas: string
+  /** Radio de la esfera respecto al lienzo (0.78 por defecto); más pequeño deja sitio al HUD exterior. */
+  escala?: number
+  /** HUD holográfico exterior: anillo graduado, arcos que giran, bloques de datos y retícula. */
+  hud?: boolean
+  /** Intensidad del resplandor (bloom) de 0 a 1; 0 o ausente lo desactiva. */
+  resplandor?: number
+  /** Destello horizontal que atraviesa el núcleo, como una lente anamórfica («r, g, b»). */
+  destello?: string
 }
 
 /** Paleta general de NEXO: cian, azul y violeta. */
@@ -64,6 +72,10 @@ export const PALETA_JARVIS: PaletaEsfera = {
   ondas: '255, 210, 130',
   ecualizador: '255, 196, 77',
   chispas: '255, 240, 200',
+  escala: 0.6,
+  hud: true,
+  resplandor: 0.9,
+  destello: '255, 214, 150',
 }
 
 /** Parámetros que cambian con el estado; se interpolan para que las transiciones sean suaves. */
@@ -192,7 +204,7 @@ function dibujar(
   const c = lado / 2
   const latido = 1 + 0.012 * p.latido * Math.sin(t * (2 + p.latido * 2))
   const voz = p.voz
-  const R = c * 0.78 * p.expansion * latido * (1 + 0.06 * voz)
+  const R = c * (pal.escala ?? 0.78) * p.expansion * latido * (1 + 0.06 * voz)
   const yaw = t * 0.16 * p.velocidad
   const cy_ = Math.cos(yaw), sy_ = Math.sin(yaw)
   const cp = Math.cos(0.38), sp = Math.sin(0.38)
@@ -350,6 +362,19 @@ function dibujar(
   ctx.arc(c, c, Math.max(1.5, R * 0.018) * dpr * 0.8 + pulsoNucleo * 1.5, 0, TAU)
   ctx.fill()
 
+  // 4a) Destello anamórfico: una línea de luz horizontal que nace en el núcleo.
+  if (pal.destello) {
+    const ancho = R * (1.5 + 0.5 * voz + 0.15 * pulsoNucleo)
+    const alto = Math.max(1, R * 0.012) * dpr
+    const d = ctx.createLinearGradient(c - ancho, 0, c + ancho, 0)
+    const a = Math.min(1, 0.45 * p.brillo + 0.4 * voz)
+    d.addColorStop(0, `rgba(${pal.destello},0)`)
+    d.addColorStop(0.5, `rgba(${pal.destello},${a})`)
+    d.addColorStop(1, `rgba(${pal.destello},0)`)
+    ctx.fillStyle = d
+    ctx.fillRect(c - ancho, c - alto / 2, ancho * 2, alto)
+  }
+
   // 4b) Voz: ondas de sonido que salen de la esfera y anillo ecualizador que reacciona al nivel.
   if (ondas.length) {
     for (const onda of ondas) {
@@ -390,6 +415,88 @@ function dibujar(
   ctx.strokeStyle = `rgba(${pal.chispas},${0.85 * Math.min(1, brillo)})`
   ctx.lineWidth = 2.1 * dpr
   ctx.stroke()
+
+  if (pal.hud) dibujarHud(ctx, c, R, t, p, pal, dpr, brillo)
+}
+
+/** Segmentos [ángulo inicial, longitud] de los dos arcos exteriores del HUD (fijos: no cambian por fotograma). */
+const ARCOS_HUD: [number, number, number, [number, number][]][] = [
+  // [radio relativo, velocidad, grosor, segmentos]
+  [1.33, -0.09, 2.2, [[0, 0.9], [1.1, 0.35], [1.6, 1.2], [3.1, 0.5], [3.9, 1.4], [5.5, 0.5]]],
+  [1.42, 0.14, 1.1, [[0.3, 0.25], [0.8, 0.6], [2.2, 0.15], [2.6, 1.0], [4.2, 0.3], [4.8, 0.9]]],
+]
+
+/** HUD holográfico 2D alrededor de la esfera: anillo graduado, arcos que giran en sentidos opuestos,
+    bloques de datos que parpadean, retícula en los cuatro puntos cardinales y anillo interior discontinuo. */
+function dibujarHud(ctx: CanvasRenderingContext2D, c: number, R: number, t: number, p: Parametros, pal: PaletaEsfera, dpr: number, brillo: number) {
+  const giro = t * 0.05 * p.velocidad
+  const alfa = (x: number) => Math.min(1, x * brillo)
+
+  // Anillo graduado: marcas cada 2°, medianas cada 10° y largas cada 30°.
+  const r1 = R * 1.22
+  ctx.beginPath()
+  ctx.arc(c, c, r1, 0, TAU)
+  for (let i = 0; i < 180; i++) {
+    const a = (i / 180) * TAU + giro
+    const largo = i % 15 === 0 ? 0.075 : i % 5 === 0 ? 0.042 : 0.02
+    const co = Math.cos(a), si = Math.sin(a)
+    ctx.moveTo(c + co * r1, c + si * r1)
+    ctx.lineTo(c + co * r1 * (1 + largo), c + si * r1 * (1 + largo))
+  }
+  ctx.strokeStyle = `rgba(${pal.marcas},${alfa(0.32)})`
+  ctx.lineWidth = 0.9 * dpr
+  ctx.stroke()
+
+  // Arcos segmentados.
+  for (const [radio, velocidad, grosor, segmentos] of ARCOS_HUD) {
+    const r = R * radio
+    const rot = t * velocidad * p.velocidad
+    ctx.beginPath()
+    for (const [a0, len] of segmentos) {
+      ctx.moveTo(c + Math.cos(a0 + rot) * r, c + Math.sin(a0 + rot) * r)
+      ctx.arc(c, c, r, a0 + rot, a0 + rot + len)
+    }
+    ctx.strokeStyle = `rgba(${pal.trazos[0]},${alfa(0.5)})`
+    ctx.lineWidth = grosor * dpr
+    ctx.stroke()
+  }
+
+  // Bloques de datos: pequeños rectángulos sobre el arco exterior que se encienden por turnos.
+  const rb = R * 1.5
+  for (let i = 0; i < 24; i++) {
+    const a = (i / 24) * TAU - giro * 0.7
+    const encendido = 0.5 + 0.5 * Math.sin(t * 2.2 + i * 1.7)
+    if (encendido < 0.35) continue
+    ctx.save()
+    ctx.translate(c + Math.cos(a) * rb, c + Math.sin(a) * rb)
+    ctx.rotate(a)
+    ctx.fillStyle = `rgba(${pal.trazos[3]},${alfa(0.3 + 0.55 * encendido)})`
+    ctx.fillRect(0, -R * 0.022, R * 0.008, R * 0.044 * (1 + (i % 3) * 0.5))
+    ctx.restore()
+  }
+
+  // Retícula: cuatro marcas fijas en los puntos cardinales.
+  ctx.beginPath()
+  for (let k = 0; k < 4; k++) {
+    const a = (k * TAU) / 4
+    const co = Math.cos(a), si = Math.sin(a)
+    ctx.moveTo(c + co * R * 1.06, c + si * R * 1.06)
+    ctx.lineTo(c + co * R * 1.16, c + si * R * 1.16)
+  }
+  ctx.strokeStyle = `rgba(${pal.centro},${alfa(0.55)})`
+  ctx.lineWidth = 1.4 * dpr
+  ctx.stroke()
+
+  // Anillo interior discontinuo alrededor del núcleo.
+  ctx.save()
+  ctx.setLineDash([R * 0.05, R * 0.03])
+  ctx.lineDashOffset = -t * R * 0.08 * p.velocidad
+  ctx.beginPath()
+  ctx.arc(c, c, R * 0.36, 0, TAU)
+  ctx.strokeStyle = `rgba(${pal.radiales},${alfa(0.35)})`
+  ctx.lineWidth = 1 * dpr
+  ctx.stroke()
+  ctx.restore()
 }
 
 function avanzarChispas(chispas: Float32Array, dt: number, tasa: number) {
@@ -420,6 +527,7 @@ const DESCRIPCION: Record<EstadoEsfera, string> = {
 
 export function EsferaJarvis({ estado, voz, paleta = PALETA_NEXO, nombre = 'NEXO' }: Props) {
   const lienzo = useRef<HTMLCanvasElement>(null)
+  const lienzoResplandor = useRef<HTMLCanvasElement>(null)
   const estadoRef = useRef(estado)
   const vozRef = useRef(voz)
   vozRef.current = voz
@@ -436,6 +544,20 @@ export function EsferaJarvis({ estado, voz, paleta = PALETA_NEXO, nombre = 'NEXO
     const canvas = lienzo.current
     const ctx = canvas?.getContext('2d')
     if (!canvas || !ctx) return
+
+    // Resplandor: copia reducida y desenfocada del lienzo en un segundo canvas, que CSS amplía y mezcla en «screen».
+    // Es un bloom barato: se hace a 1/5 del tamaño y el navegador lo escala con suavizado.
+    const ctxResplandor = lienzoResplandor.current?.getContext('2d') ?? null
+    const aplicarResplandor = () => {
+      const destino = lienzoResplandor.current
+      if (!ctxResplandor || !destino || lado < 8) return
+      const l = Math.max(8, Math.round(lado / 5))
+      if (destino.width !== l) { destino.width = l; destino.height = l }
+      ctxResplandor.globalCompositeOperation = 'copy'
+      ctxResplandor.filter = 'blur(1.5px)'
+      ctxResplandor.drawImage(canvas, 0, 0, l, l)
+      ctxResplandor.filter = 'none'
+    }
 
     const escena = crearEscena()
     const chispas = new Float32Array(N_CHISPAS * 5)
@@ -463,6 +585,7 @@ export function EsferaJarvis({ estado, voz, paleta = PALETA_NEXO, nombre = 'NEXO
       if (!reducido.matches || lado < 8) return
       Object.assign(parametros, OBJETIVO[estadoRef.current], { vibracion: 0, estela: 1, voz: 0 })
       dibujar(ctx, escena, lado, dpr, 3.2, parametros, chispas, false, [], paletaRef.current)
+      aplicarResplandor()
     }
     redibujar.current = pintarEstatico
 
@@ -502,6 +625,7 @@ export function EsferaJarvis({ estado, voz, paleta = PALETA_NEXO, nombre = 'NEXO
       }
       avanzarChispas(chispas, dt, parametros.chispas)
       dibujar(ctx, escena, lado, dpr, t, parametros, chispas, true, ondas, paletaRef.current)
+      aplicarResplandor()
       programar()
     }
 
@@ -550,5 +674,13 @@ export function EsferaJarvis({ estado, voz, paleta = PALETA_NEXO, nombre = 'NEXO
     }
   }, [])
 
-  return <canvas ref={lienzo} className="esfera-jarvis" role="img" aria-label={`Esfera holográfica de ${nombre} ${DESCRIPCION[estado]}`} />
+  const resplandor = paleta.resplandor ?? 0
+  return (
+    <>
+      <canvas ref={lienzo} className="esfera-jarvis" role="img" aria-label={`Esfera holográfica de ${nombre} ${DESCRIPCION[estado]}`} />
+      {resplandor > 0 && (
+        <canvas ref={lienzoResplandor} className="esfera-jarvis__resplandor" aria-hidden="true" style={{ opacity: resplandor }} />
+      )}
+    </>
+  )
 }

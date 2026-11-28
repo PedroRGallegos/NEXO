@@ -29,7 +29,7 @@ El diseño de la interfaz, el logo, la esfera y el código del frontend se desar
 
 Una petición se resolvió con un personaje original, porque la IA no dibuja personas reales (la sorpresa del «67», que usaba un robot original, se eliminó):
 
-- Para «Fernando Alonso», la animación usa un piloto genérico celebrando una victoria, con el nombre escrito en texto. No representa a ninguna persona real.
+- Para «Fernando Alonso», la animación muestra una fotografía real aportada por el equipo (no se dibuja ni se genera su imagen): la celebración del GP de Australia 2006 (`frontend/public/sorpresas/alonso-australia-2006.jpg`) o, si no está, `fernando-alonso.jpg`. Debajo aparece el lema «Siempre se puede ganar». [COMPLETAR: fuente, autoría y licencia de la foto de Australia 2006.]
 - Además, al escribir «Fernando Alonso» el chat muestra una fotografía real (`nexo/frontend/public/sorpresas/fernando-alonso.jpg`) que aportó el equipo; no la generó ni la buscó la IA. [COMPLETAR: fuente, autoría y licencia de la fotografía; si es de una agencia o un medio, comprobar que se puede publicar o sustituirla por una imagen con licencia libre.]
 
 ## 4. Lenguaje de diseño aplicado
@@ -45,7 +45,7 @@ Estilo: cyberpunk de megacorporación, con una versión híbrida que prioriza la
 | Logo                      | Emblema de anillos fragmentados con núcleo hexagonal, marcas de calibración y esquinas de enfoque; también es el favicon               | `Logo.tsx`, `logo.css`, `index.html`             |
 | Núcleo de IA              | Esfera de partículas y trazos azules y violetas dibujada en un `canvas`, con tres estados (en espera, procesando y respondiendo)       | `EsferaJarvis.tsx`, `esfera.css`, `NexoFace.tsx` |
 | Panel de datos del núcleo | Solo datos reales: modelo, contexto estimado, estado de la API y último comando                                                        | `NexoFace.tsx`                                   |
-| Sorpresas                 | Ilustración de piloto genérico para «Fernando Alonso» y respuesta con la foto aportada por el equipo (la sorpresa del «67» se eliminó) | `huevos.ts`, `Huevo.tsx`, `dominio/sorpresas.py` |
+| Sorpresas                 | Foto real de Alonso celebrando con el lema «Siempre se puede ganar», y respuesta con la foto aportada por el equipo (la sorpresa del «67» se eliminó) | `huevos.ts`, `Huevo.tsx`, `dominio/sorpresas.py` |
 | Texto de las respuestas   | Markdown resuelto sin HTML (sin riesgo de XSS)                                                                                         | `formato.ts`, `TextoFormateado.tsx`              |
 | Adaptación a pantallas    | Media queries reunidas; cajón lateral y paneles a pantalla completa en móvil                                                           | `responsive.css`                                 |
 | Rendimiento               | Tope de fotogramas de la esfera, pausa con la pestaña oculta y sin capas decorativas de pantalla completa                              | `EsferaJarvis.tsx`, `cyberpunk.css`              |
@@ -126,7 +126,7 @@ Dependencias del backend que afectan a la comunicación con el modelo: `httpx` (
 ## 8. Notas sobre derechos de uso
 
 - Las imágenes de referencia de la esfera las aportaron las personas autoras. No se reproducen ni se incluyen en el proyecto.
-- Logo, esfera y piloto son diseños originales generados por código para este proyecto. La única fotografía del frontend es `fernando-alonso.jpg`, aportada por el equipo (ver sección 3 sobre su fuente y licencia). Las capturas de `nexo/docs/` son de la propia interfaz, pero anteriores al cambio de paleta a azul y violeta.
+- Logo y esfera son diseños originales generados por código para este proyecto. Las fotografías del frontend las aportó el equipo: `sorpresas/fernando-alonso.jpg`, la celebración de Australia 2006 (cuando se añada) y `ultron/ultron-ucm.webp` (ver secciones 3 y 9 sobre su fuente y licencia). Las capturas de `nexo/docs/` son de la propia interfaz actual.
 - El estado de mantenimiento, las licencias y las versiones de los repositorios pueden cambiar. Antes de incorporar código de cualquiera de ellos, hay que consultar su archivo `LICENSE` y su documentación vigente.
 
 ## 9. Recursos para las cuatro identidades (revisión 18)
