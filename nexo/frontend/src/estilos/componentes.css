@@ -302,7 +302,7 @@
 @media (max-width: 560px) { .chip--sesion { display: none; } }
 .herramienta__args { font-family: var(--fuente-hud); font-size: 12px; color: var(--texto-suave); text-transform: none; letter-spacing: 0; }
 /* Imagen dentro de un mensaje (sorpresas): ancho limitado y proporción reservada para que el chat no salte al cargar. */
-.mensaje__imagen { display: block; width: 420px; max-width: 100%; height: auto; margin-top: 4px; border: 1px solid var(--borde); }
+.mensaje__imagen { display: block; width: auto; max-width: min(420px, 100%); max-height: 360px; height: auto; margin-top: 4px; border: 1px solid var(--borde); }
 
 /* --- Modelos: grupos local / remoto y opción desactivada -------------------------------------------- */
 .grupo-rotulo { margin: 12px 0 6px; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--texto-suave); font-family: var(--fuente-hud); }

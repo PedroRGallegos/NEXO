@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
+import { useLectura } from '../hooks/useLectura'
 import type { Conversacion, Mensaje as MensajeTipo, Modelo } from '../api/tipos'
-import { temaDeModelo } from '../temas'
+import { temaDeMensaje, temaDeModelo } from '../temas'
 import { Composer } from './Composer'
 import { Logo } from './Logo'
 import { Mensaje } from './Mensaje'
@@ -36,16 +37,33 @@ export function Chat({ conversacion, mensajes, enviando, error, onEnviar, onDesc
   const generando = enviando && !(ultimo?.rol === 'asistente')
   const ultimoComando = [...mensajes].reverse().find((mensaje) => mensaje.rol === 'usuario')?.contenido ?? ''
 
+  const raiz = useRef<HTMLElement>(null)
+  const temaAnterior = useRef(tema.id)
+  const lectura = useLectura({ conversacionId: conversacion?.id ?? null, modeloConversacion: conversacion?.modelo ?? null, enviando, ultimo })
+
   useEffect(() => {
     final.current?.scrollIntoView({ block: 'end' })
   }, [mensajes.length, ultimo?.contenido])
+
+  // Fundido breve al cambiar de identidad (una sola vez, nunca en bucle; sin él con movimiento reducido).
+  useEffect(() => {
+    const el = raiz.current
+    if (!el || temaAnterior.current === tema.id) return
+    temaAnterior.current = tema.id
+    el.classList.remove('chat--transicion')
+    void el.offsetWidth // reinicia la animación si el tema cambia otra vez antes de que acabe
+    el.classList.add('chat--transicion')
+    const quitar = () => el.classList.remove('chat--transicion')
+    const t = window.setTimeout(quitar, 450)
+    return () => { window.clearTimeout(t); quitar() }
+  }, [tema.id])
 
   const tokens = conversacion?.tokens_estimados ?? 0
   const limite = conversacion?.limite_tokens ?? 1
   const porcentaje = Math.min(100, Math.round((tokens / limite) * 100))
 
   return (
-    <main className="chat" data-tema={tema.id}>
+    <main className="chat" data-tema={tema.id} ref={raiz}>
       <header className="cabecera">
         <button className="boton boton--icono menu" onClick={onMenu} aria-label="Abrir menú">☰</button>
         <div className="cabecera__titulo">
@@ -56,6 +74,17 @@ export function Chat({ conversacion, mensajes, enviando, error, onEnviar, onDesc
             </span>
           )}
         </div>
+        {lectura.soportada && (
+          <button
+            type="button"
+            className={`boton boton--icono voz-alta${lectura.activa ? ' voz-alta--activa' : ''}`}
+            onClick={lectura.alternar}
+            aria-pressed={lectura.activa}
+            title={lectura.activa ? `Dejar de leer en voz alta las respuestas de ${tema.personaje}` : `Leer en voz alta las respuestas de ${tema.personaje}`}
+          >
+            <i aria-hidden="true" /> voz
+          </button>
+        )}
         <div className="medidor" title="Tokens estimados de la conversación (palabras × 1,3)">
           <span className="medidor__texto">contexto {tokens}/{limite}</span>
           <span className="medidor__barra"><span className={`medidor__relleno${porcentaje >= 80 ? ' medidor__relleno--alto' : ''}`} style={{ width: `${porcentaje}%` }} /></span>
@@ -85,7 +114,7 @@ export function Chat({ conversacion, mensajes, enviando, error, onEnviar, onDesc
       >
         {mensajes.length === 0 ? (
           <div className="bienvenida">
-            <Logo tamano={72} />
+            <Logo tamano={72} animado />
             <h1>{tema.saludo}</h1>
             <p>Calculadora, conversor de moneda, preguntas frecuentes, stock y hora. Pregunta lo que necesites o prueba un ejemplo:</p>
             <ul className="arranque" aria-label="Estado de arranque">
@@ -100,7 +129,11 @@ export function Chat({ conversacion, mensajes, enviando, error, onEnviar, onDesc
             </div>
           </div>
         ) : (
-          mensajes.map((m, i) => <Mensaje key={`${i}-${m.rol}`} mensaje={m} autor={tema.personaje} />)
+          mensajes.map((m, i) => {
+            // Cada respuesta la firma el personaje del modelo que la generó, no el modelo actual.
+            const autor = temaDeMensaje(m, conversacion?.modelo)
+            return <Mensaje key={`${i}-${m.rol}`} mensaje={m} autor={autor.personaje} idAutor={autor.id} ajeno={autor.id !== tema.id} />
+          })
         )}
         {generando && (
           <div className="generando" role="status"><span className="puntos" aria-hidden="true"><i /><i /><i /></span>Procesando solicitud…</div>
@@ -114,7 +147,7 @@ export function Chat({ conversacion, mensajes, enviando, error, onEnviar, onDesc
           <button className="boton boton--icono" onClick={onDescartarError} aria-label="Cerrar aviso">✕</button>
         </div>
       )}
-      <Composer deshabilitado={!conversacion} enviando={enviando} onEnviar={onEnviar} />
+      <Composer deshabilitado={!conversacion} enviando={enviando} onEnviar={onEnviar} personaje={tema.personaje} />
     </main>
   )
 }

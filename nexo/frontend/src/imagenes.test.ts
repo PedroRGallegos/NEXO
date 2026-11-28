@@ -25,4 +25,10 @@ describe('separarImagen', () => {
   it('oculta una marca a medio llegar por el streaming', () => {
     expect(separarImagen('Hola [[imagen:/sorpresas/fern').texto).toBe('Hola')
   })
+
+  it('describe la foto de la celebración y deja el lema como texto', () => {
+    const r = separarImagen('[[imagen:/sorpresas/alonso-australia-2006-foto.webp]]\nSiempre se puede ganar')
+    expect(r.imagen?.descripcion).toBe('Fernando Alonso celebrando su victoria en el GP de Australia 2006')
+    expect(r.texto).toBe('Siempre se puede ganar')
+  })
 })

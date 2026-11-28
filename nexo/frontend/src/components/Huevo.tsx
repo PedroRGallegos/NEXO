@@ -45,7 +45,7 @@ export function Huevo({ tipo, onTerminar }: Props) {
         </figure>
         <p className="huevo__texto">Siempre se puede ganar</p>
         <p className="huevo__sub">Fernando Alonso{animada ? ' · Australia 2006' : ''}</p>
-        <button className="boton boton--icono huevo__cerrar" onClick={onTerminar} aria-label="Cerrar sorpresa">✕</button>
+        <button className="boton boton--icono huevo__cerrar" onClick={(e) => { e.stopPropagation(); onTerminar() }} aria-label="Cerrar sorpresa">✕</button>
       </div>
     </div>
   )

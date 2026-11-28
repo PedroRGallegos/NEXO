@@ -6,6 +6,7 @@ const RUTA_VALIDA = /^\/sorpresas\/[a-z0-9-]+\.(?:jpg|png|webp)$/
 
 const DESCRIPCION: Record<string, string> = {
   '/sorpresas/fernando-alonso.jpg': 'Fernando Alonso',
+  '/sorpresas/alonso-australia-2006-foto.webp': 'Fernando Alonso celebrando su victoria en el GP de Australia 2006',
 }
 
 export interface ContenidoConImagen {

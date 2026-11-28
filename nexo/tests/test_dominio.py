@@ -24,7 +24,7 @@ class TestMensaje(unittest.TestCase):
         self.assertEqual(str(mensaje), "[usuario] Hola")
         self.assertEqual(
             mensaje.to_dict(),
-            {"rol": "usuario", "contenido": "Hola", "fecha": "2026-10-20T10:15:00"},
+            {"rol": "usuario", "contenido": "Hola", "fecha": "2026-10-20T10:15:00", "modelo": None},
         )
 
     def test_ida_y_vuelta(self):

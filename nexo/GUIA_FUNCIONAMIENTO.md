@@ -31,7 +31,7 @@ El modelo solo solicita la herramienta: **quien la ejecuta es el agente**. Así,
 
 ## Conversación y memoria
 
-Una conversación contiene mensajes de usuario, asistente y herramientas. El historial se guarda como JSON al ejecutar `/guardar` en la consola; en la web se guarda automáticamente tras cada respuesta. Cada conversación tiene un identificador. `uso.csv` registra el uso de herramientas y, para llamadas LLM, timestamp, pregunta, tokens reales de salida y coste estimado según la tarifa configurada.
+Una conversación contiene mensajes de usuario, asistente y herramientas. El historial se guarda como JSON al ejecutar `/guardar` en la consola; en la web se guarda automáticamente tras cada respuesta. Cada conversación tiene un identificador. `uso.csv` registra el uso de herramientas con la cabecera del enunciado (`fecha,herramienta,argumentos,exito,milisegundos`) y, para llamadas LLM, timestamp, pregunta, tokens reales de salida y coste estimado según la tarifa configurada. Cada mensaje guarda además qué modelo lo generó, y la interfaz lo firma con su personaje.
 
 El límite predeterminado es de 500 tokens estimados (el programa aproxima 1,3 tokens por palabra). Al superar el 80 % del límite, el agente sustituye los mensajes antiguos por un resumen extractivo breve y conserva intacto el intercambio actual. No es un resumen generado por IA.
 

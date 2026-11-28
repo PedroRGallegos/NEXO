@@ -14,7 +14,7 @@ from dotenv import load_dotenv
 from tenacity import retry, retry_if_exception, stop_after_attempt, wait_exponential
 
 from dominio.excepciones import ErrorProveedorLLM
-from dominio.herramientas import NO_ENCONTRADO
+from dominio.herramientas import NO_ENCONTRADO, convertir_numero, extraer_operacion
 from dominio.mensaje import PREFIJO_RESUMEN, Conversacion
 from dominio.sorpresas import respuesta_sorpresa
 from dominio.texto import normalizar
@@ -106,6 +106,9 @@ class Modelo:
     """Clase base de todos los modelos."""
 
     remoto = False  # True si responde a través de un servicio externo
+    # Identificador estable del tipo de modelo ('reglas', 'eco', 'llm'). El agente lo guarda en cada
+    # mensaje que genera (``Mensaje.modelo``). ``None`` en modelos sin id (p. ej. dobles de test).
+    id: str | None = None
 
     def __init__(self, nombre: str):
         self.nombre = nombre
@@ -122,7 +125,16 @@ class Modelo:
 
 
 class ModeloEco(Modelo):
-    """Repite el último mensaje del usuario. Sirve para comprobar que todo encaja."""
+    """Repite el último mensaje del usuario. Sirve para comprobar que todo encaja.
+
+    El eco nunca desborda el contexto: si la repetición completa no cabe en el límite de tokens
+    de la conversación, se recorta y se indica con ``SUFIJO_RECORTE``.
+    """
+
+    id = "eco"
+    PREFIJO = "Has dicho:"
+    SUFIJO_RECORTE = "[…] (eco recortado para no superar el límite de contexto)"
+    RECORTE_MINIMO = "[…]"
 
     def __init__(self):
         super().__init__("ModeloEco")
@@ -130,21 +142,32 @@ class ModeloEco(Modelo):
     def responder(self, conversacion: Conversacion, herramientas: list) -> Respuesta:
         for mensaje in reversed(conversacion.get_mensajes()):
             if mensaje.rol == "usuario":
-                return Respuesta(texto=f"Has dicho: {mensaje.contenido}")
+                return Respuesta(texto=self._eco(mensaje.contenido, conversacion.palabras_disponibles()))
         return Respuesta(texto="No hay nada que repetir todavía.")
 
+    @classmethod
+    def _eco(cls, contenido: str, palabras_disponibles: int) -> str:
+        completo = f"{cls.PREFIJO} {contenido}"
+        if len(completo.split()) <= palabras_disponibles:
+            return completo
+        fijas = len(cls.PREFIJO.split()) + len(cls.SUFIJO_RECORTE.split())
+        caben = palabras_disponibles - fijas
+        if caben > 0:
+            return f"{cls.PREFIJO} {' '.join(contenido.split()[:caben])} {cls.SUFIJO_RECORTE}"
+        # Casi no queda sitio: indicación mínima (si no cabe ni una palabra, el agente lo rechazará).
+        minima = f"{cls.PREFIJO} {cls.RECORTE_MINIMO}"
+        return minima if len(minima.split()) <= palabras_disponibles else cls.RECORTE_MINIMO
 
-def _a_numero(texto: str) -> int | float:
-    """'3' -> 3, '79,9' -> 79.9."""
-    numero = float(texto.replace(",", "."))
-    return int(numero) if numero.is_integer() else numero
+
+_a_numero = convertir_numero  # '3' -> 3, '79,9' -> 79.9, '1e5' -> 100000
 
 
 class ModeloReglas(Modelo):
     """Modelo basado en reglas: mira el último mensaje y decide qué hacer."""
 
+    id = "reglas"
+
     _NUMERO = r"(\d+(?:[.,]\d+)?)"
-    _PATRON_OPERACION = re.compile(r"(\d+[.,]?\d*)\s*([+\-*/x])\s*(\d+[.,]?\d*)", re.IGNORECASE)
     _PATRON_NUMERO = re.compile(_NUMERO)
     _PATRON_MONEDA = re.compile(r"\b(usd|gbp|jpy|eur|dolar(?:es)?|libras?|yen(?:es)?|euros?)\b")
     _PATRON_FAQ = re.compile(r"\b(envio|devol\w*|horario|pago)")
@@ -200,15 +223,11 @@ class ModeloReglas(Modelo):
         return Respuesta(texto=respuesta) if respuesta else None
 
     def _intentar_calculo(self, texto: str) -> Respuesta | None:
-        coincidencia = self._PATRON_OPERACION.search(texto)
-        if coincidencia is None:
+        operacion = extraer_operacion(texto)  # sin eval: negativos, 1e5 y fechas bien tratados
+        if operacion is None:
             return None
-        a, operacion, b = coincidencia.groups()
-        operacion = "*" if operacion.lower() == "x" else operacion
-        return Respuesta(
-            herramienta="calculadora",
-            argumentos={"a": _a_numero(a), "b": _a_numero(b), "operacion": operacion},
-        )
+        a, simbolo, b = operacion
+        return Respuesta(herramienta="calculadora", argumentos={"a": a, "b": b, "operacion": simbolo})
 
     def _intentar_conversion(self, texto: str, normalizado: str) -> Respuesta | None:
         codigos = [self._CODIGO_MONEDA[m] for m in self._PATRON_MONEDA.findall(normalizado)]
@@ -309,6 +328,7 @@ class ModeloReglas(Modelo):
 class ModeloLLM(Modelo):
     """Modelo compatible con la API de chat completions de OpenAI, con SSE real."""
 
+    id = "llm"
     remoto = True
 
     def __init__(

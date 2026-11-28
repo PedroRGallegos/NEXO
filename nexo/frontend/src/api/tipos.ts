@@ -6,6 +6,9 @@ export interface Mensaje {
   rol: Rol
   contenido: string
   fecha: string
+  /** Modelo que generó el mensaje ('reglas' | 'eco' | 'llm'); null o ausente en los del usuario y en
+      conversaciones guardadas antes de que el servidor lo enviara. */
+  modelo?: string | null
   /** Solo en cliente: el texto del asistente aún se está recibiendo. */
   parcial?: boolean
   /** Solo en cliente: argumentos con los que se llamó a la herramienta (mensajes de rol herramienta). */

@@ -99,6 +99,47 @@
 .selector-modelo__opcion:disabled { opacity: 0.4; }
 .selector-modelo__opcion:focus-visible { outline: 2px solid rgb(var(--op)); outline-offset: 2px; }
 
+/* --- Autoría por mensaje: cada respuesta lleva el color y el símbolo del personaje que la generó ------- */
+[data-autor='general'] { --autor: 0, 243, 255; }
+[data-autor='eco'] { --autor: 126, 232, 120; }
+[data-autor='reglas'] { --autor: 255, 207, 112; }
+[data-autor='llm'] { --autor: 255, 53, 80; }
+.chat[data-tema] .mensaje--nexo[data-autor] .mensaje__autor { color: rgb(var(--autor)); }
+.chat[data-tema] .mensaje--nexo[data-autor='general'] .mensaje__autor::before { content: '▌'; }
+.chat[data-tema] .mensaje--nexo[data-autor='eco'] .mensaje__autor::before { content: '◉'; }
+.chat[data-tema] .mensaje--nexo[data-autor='reglas'] .mensaje__autor::before { content: '◈'; }
+.chat[data-tema] .mensaje--nexo[data-autor='llm'] .mensaje__autor::before { content: '▲'; }
+/* Respuesta de otro personaje (la conversación cambió de modelo después): una franja discreta de su color. */
+.chat[data-tema] .mensaje--nexo.mensaje--ajeno { border-left: 3px solid rgb(var(--autor)); }
+
+/* --- Logo de la bienvenida con los colores del personaje (el de la barra lateral sigue siendo el general) - */
+.chat[data-tema='eco'] .bienvenida .logo { --logo-1: #7ee878; --logo-2: #b0bec8; --logo-3: #5f6b73; --logo-fondo: #161b1f; --logo-pupila: #0d1114; }
+.chat[data-tema='reglas'] .bienvenida .logo { --logo-1: #ffcf70; --logo-2: #ff9d3d; --logo-3: #ffb02e; --logo-fondo: #1b1710; --logo-pupila: #0b0a08; }
+.chat[data-tema='llm'] .bienvenida .logo { --logo-1: #ff2640; --logo-2: #d6dce4; --logo-3: #a3101f; --logo-fondo: #170c0e; --logo-pupila: #070405; }
+
+/* --- Contraste WCAG AA (medido sobre el fondo real de cada tema) --------------------------------------- */
+/* Placeholder y contador: #4f6b79 daba 3,6:1; ahora tonos del propio tema por encima de 6:1. */
+.chat[data-tema='eco'] .composer textarea::placeholder, .chat[data-tema='eco'] .composer__contador { color: #8796a0; }
+.chat[data-tema='reglas'] .composer textarea::placeholder, .chat[data-tema='reglas'] .composer__contador { color: #9a8a6c; }
+.chat[data-tema='llm'] .composer textarea::placeholder, .chat[data-tema='llm'] .composer__contador { color: #a08589; }
+/* Ultron: el rojo #ff2640 sobre el fondo rojizo del botón daba 4,36:1 y el rojo oscuro de «$» 2,5:1. */
+.chat[data-tema='llm'] .boton--primario { color: #ff5c6f; }
+.chat[data-tema='llm'] .ejemplo::before { color: #e0485a; }
+
+/* --- Lectura en voz alta (cabecera) ------------------------------------------------------------------ */
+.voz-alta { display: inline-flex; align-items: center; gap: 6px; font-family: var(--fuente-hud); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; }
+.voz-alta > i { width: 8px; height: 8px; border-radius: 50%; border: 1px solid currentColor; }
+.voz-alta--activa { color: rgb(var(--t1)); }
+.voz-alta--activa > i { background: currentColor; box-shadow: 0 0 6px currentColor; }
+
+/* --- Cambio de identidad: fundido breve, una sola vez (la clase la pone y quita Chat.tsx) --------------- */
+.chat.chat--transicion { animation: chat-cambio-tema 360ms ease-out 1; }
+@keyframes chat-cambio-tema {
+  from { opacity: 0.55; filter: saturate(0.2) brightness(1.3); }
+  to { opacity: 1; filter: none; }
+}
+@media (prefers-reduced-motion: reduce) { .chat.chat--transicion { animation: none; } }
+
 /* --- Espacio reservado mientras llega el avatar diferido -------------------------------------------- */
 .avatar-cargando { width: 46%; aspect-ratio: 1; border-radius: 50%; border: 1px dashed rgba(var(--t1), 0.4); }
 

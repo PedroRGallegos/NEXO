@@ -57,3 +57,9 @@ export function temaDeModelo(modelo: string | null | undefined): Tema {
   if (modelo === 'eco' || modelo === 'reglas' || modelo === 'llm') return TEMAS[modelo]
   return TEMAS.general
 }
+
+/** Identidad que firma un mensaje: la del modelo que lo generó. Los mensajes sin `modelo` (conversaciones
+    guardadas antes de que el servidor lo enviara) se atribuyen al modelo actual de la conversación. */
+export function temaDeMensaje(mensaje: { modelo?: string | null }, modeloConversacion: string | null | undefined): Tema {
+  return temaDeModelo(mensaje.modelo ?? modeloConversacion)
+}

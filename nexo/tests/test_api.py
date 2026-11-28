@@ -25,6 +25,34 @@ def eventos_sse(texto: str) -> list[tuple[str, dict]]:
     return resultado
 
 
+class Envio:
+    """Resultado de ``POST /mensajes/stream`` ya interpretado (el único endpoint de envío)."""
+
+    def __init__(self, respuesta):
+        self.http = respuesta
+        self.status_code = respuesta.status_code
+        self.eventos = eventos_sse(respuesta.text) if respuesta.status_code == 200 else []
+
+    def json(self):
+        return self.http.json()
+
+    @property
+    def texto(self) -> str:
+        return "".join(d["texto"] for e, d in self.eventos if e == "fragmento")
+
+    @property
+    def herramientas(self) -> list[dict]:
+        return [d for e, d in self.eventos if e == "herramienta"]
+
+    @property
+    def fin(self) -> dict | None:
+        return next((d for e, d in self.eventos if e == "fin"), None)
+
+    @property
+    def error(self) -> dict | None:
+        return next((d for e, d in self.eventos if e == "error"), None)
+
+
 class PruebaApi(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
@@ -35,8 +63,8 @@ class PruebaApi(unittest.TestCase):
     def nueva(self) -> str:
         return self.cliente.post("/api/conversaciones").json()["id"]
 
-    def enviar(self, id_conv: str, texto: str):
-        return self.cliente.post(f"/api/conversaciones/{id_conv}/mensajes", json={"texto": texto})
+    def enviar(self, id_conv: str, texto: str, **extra) -> Envio:
+        return Envio(self.cliente.post(f"/api/conversaciones/{id_conv}/mensajes/stream", json={"texto": texto, **extra}))
 
     # --- información ---------------------------------------------------------
     def test_salud_modelos_y_herramientas(self):
@@ -84,16 +112,25 @@ class PruebaApi(unittest.TestCase):
         id_conv = self.nueva()
         r = self.enviar(id_conv, "si compro 3 * 79.9 cuánto pago?")
         self.assertEqual(r.status_code, 200)
-        cuerpo = r.json()
-        self.assertIn("239.7", cuerpo["respuesta"])
-        self.assertEqual(cuerpo["herramientas_usadas"][0]["nombre"], "calculadora")
+        self.assertIn("239.7", r.texto)
+        self.assertEqual(r.herramientas[0]["nombre"], "calculadora")
+        self.assertIsInstance(r.herramientas[0]["argumentos"], dict)
         self.assertTrue((Path(self._tmp.name) / "conversaciones" / f"{id_conv}.json").exists())
+        self.assertEqual(r.fin["id"], id_conv)
+        self.assertEqual(r.fin["mensajes"][-1]["contenido"], r.texto)
 
     def test_encadenado_conversor_y_calculadora(self):
         id_conv = self.nueva()
-        cuerpo = self.enviar(id_conv, "convierte 100 USD a euros y multiplícalo por 3").json()
-        self.assertEqual([h["nombre"] for h in cuerpo["herramientas_usadas"]], ["conversor_moneda", "calculadora"])
-        self.assertIn("276", cuerpo["respuesta"])
+        r = self.enviar(id_conv, "convierte 100 USD a euros y multiplícalo por 3")
+        self.assertEqual([h["nombre"] for h in r.herramientas], ["conversor_moneda", "calculadora"])
+        self.assertIn("276", r.texto)
+
+    def test_el_endpoint_sin_streaming_ya_no_existe(self):
+        id_conv = self.nueva()
+        r = self.cliente.post(f"/api/conversaciones/{id_conv}/mensajes", json={"texto": "hola"})
+        self.assertIn(r.status_code, (404, 405))
+        self.assertIn("error", r.json())
+        self.assertNotIn("/api/conversaciones/{id_conv}/mensajes", self.cliente.get("/api/openapi.json").json()["paths"])
 
     def test_la_conversacion_se_recupera_de_disco_en_otro_gestor(self):
         id_conv = self.nueva()
@@ -111,7 +148,7 @@ class PruebaApi(unittest.TestCase):
         id_conv = self.nueva()
         r = self.cliente.patch(f"/api/conversaciones/{id_conv}", json={"modelo": "eco"})
         self.assertEqual(r.json()["modelo"], "eco")
-        self.assertEqual(self.enviar(id_conv, "hola").json()["respuesta"], "Has dicho: hola")
+        self.assertEqual(self.enviar(id_conv, "hola").texto, "Has dicho: hola")
 
     # --- validación y errores -----------------------------------------------------------
     def test_mensaje_vacio_o_en_blanco_es_422(self):
@@ -124,8 +161,8 @@ class PruebaApi(unittest.TestCase):
     def test_mensaje_demasiado_largo_y_campos_extra_son_422(self):
         id_conv = self.nueva()
         self.assertEqual(self.enviar(id_conv, "a" * 2001).status_code, 422)
-        r = self.cliente.post(f"/api/conversaciones/{id_conv}/mensajes", json={"texto": "hola", "modelo": "x"})
-        self.assertEqual(r.status_code, 422)
+        r = self.enviar(id_conv, "hola", modelo="x")
+        self.assertEqual((r.status_code, r.json()["error"]["codigo"]), (422, "peticion_invalida"))
 
     def test_modelo_inexistente_es_422(self):
         id_conv = self.nueva()
@@ -139,32 +176,50 @@ class PruebaApi(unittest.TestCase):
         self.assertEqual((r.status_code, "error" in r.json()), (404, True))
         r = self.cliente.get("/api/conversaciones/a.b")
         self.assertEqual((r.status_code, r.json()["error"]["codigo"]), (404, "conversacion_no_encontrada"))
-        r = self.cliente.post("/api/conversaciones/noexiste/mensajes", json={"texto": "hola"})
+        r = self.enviar("noexiste", "hola")
+        self.assertEqual((r.status_code, r.json()["error"]["codigo"]), (404, "conversacion_no_encontrada"))
+        r = self.enviar("a.b", "hola")
         self.assertEqual(r.status_code, 404)
 
-    def test_limite_de_contexto_es_409_y_no_rompe_la_conversacion(self):
+    def test_limite_de_contexto_viaja_como_evento_y_no_rompe_la_conversacion(self):
         id_conv = self.nueva()
         r = self.enviar(id_conv, "a " * 400)  # 400 palabras > 500 tokens
-        self.assertEqual((r.status_code, r.json()["error"]["codigo"]), (409, "limite_contexto"))
-        self.assertEqual(self.enviar(id_conv, "hola").status_code, 200)
+        self.assertEqual(r.error["codigo"], "limite_contexto")
+        self.assertIsNone(r.fin)
+        siguiente = self.enviar(id_conv, "hola")
+        self.assertIsNone(siguiente.error)
+        self.assertEqual([m["rol"] for m in siguiente.fin["mensajes"]], ["usuario", "asistente"])  # no se añadió
 
     def test_error_de_almacenamiento_no_filtra_rutas(self):
         id_conv = self.nueva()
         def fallar(_):
             raise ErrorPersistencia(f"No se pudo guardar en {self._tmp.name}/secreto")
         self.gestor.guardar = fallar
-        r = self.enviar(id_conv, "hola")
-        self.assertEqual(r.status_code, 500)
-        self.assertNotIn(self._tmp.name, r.text)
+        with self.assertLogs("nexo.api", "ERROR"):
+            r = self.enviar(id_conv, "hola")
+        self.assertEqual(r.error["codigo"], "error_almacenamiento")
+        self.assertNotIn(self._tmp.name, r.http.text)
+        self.assertNotIn("secreto", r.http.text)
 
-    def test_error_inesperado_devuelve_500_generico(self):
+    def test_error_inesperado_es_generico(self):
         id_conv = self.nueva()
         def romper(_):
             raise RuntimeError("detalle interno /etc/passwd")
-        self.gestor.obtener(id_conv).procesar = romper
-        r = self.enviar(id_conv, "hola")
+        self.gestor.obtener(id_conv).procesar_por_pasos = romper
+        with self.assertLogs("nexo.api", "ERROR"):  # se registra en el servidor, no se envía al cliente
+            r = self.enviar(id_conv, "hola")
+        self.assertEqual(r.error, {"codigo": "error_interno", "mensaje": "Error interno del servidor."})
+        self.assertNotIn("passwd", r.http.text)
+
+    def test_error_http_500_generico_y_con_cabeceras(self):
+        def romper():
+            raise RuntimeError("detalle interno /etc/passwd")
+        self.gestor.catalogo_modelos = romper
+        with self.assertLogs("nexo.api", "ERROR"):
+            r = self.cliente.get("/api/modelos")
         self.assertEqual((r.status_code, r.json()["error"]["codigo"]), (500, "error_interno"))
         self.assertNotIn("passwd", r.text)
+        self.assertEqual(r.headers["x-content-type-options"], "nosniff")
 
     # --- streaming ---------------------------------------------------------------------------
     def test_stream_emite_herramienta_fragmentos_y_fin(self):

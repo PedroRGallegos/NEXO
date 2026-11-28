@@ -33,7 +33,17 @@ function Herramienta({ contenido, argumentos }: { contenido: string; argumentos?
   )
 }
 
-export function Mensaje({ mensaje, autor = 'NEXO' }: { mensaje: MensajeTipo; autor?: string }) {
+interface Props {
+  mensaje: MensajeTipo
+  /** Personaje que firma la respuesta. */
+  autor?: string
+  /** Identidad del autor (general | eco | reglas | llm): da el color de la firma. */
+  idAutor?: string
+  /** La respuesta es de un personaje distinto del de la conversación actual. */
+  ajeno?: boolean
+}
+
+export function Mensaje({ mensaje, autor = 'NEXO', idAutor, ajeno = false }: Props) {
   const [copiado, setCopiado] = useState(false)
 
   const esUsuario = mensaje.rol === 'usuario'
@@ -49,7 +59,10 @@ export function Mensaje({ mensaje, autor = 'NEXO' }: { mensaje: MensajeTipo; aut
   }
 
   return (
-    <article className={`mensaje ${esUsuario ? 'mensaje--usuario' : 'mensaje--nexo'}`}>
+    <article
+      className={`mensaje ${esUsuario ? 'mensaje--usuario' : 'mensaje--nexo'}${!esUsuario && ajeno ? ' mensaje--ajeno' : ''}`}
+      data-autor={esUsuario ? undefined : idAutor}
+    >
       <header className="mensaje__autor">{esUsuario ? 'operador' : autor}</header>
       {/* React escapa el texto: no se interpreta HTML (sin riesgo de XSS) */}
       {(texto || !imagen) && (

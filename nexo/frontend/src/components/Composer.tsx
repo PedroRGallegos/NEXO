@@ -6,9 +6,11 @@ interface Props {
   deshabilitado: boolean
   enviando: boolean
   onEnviar: (texto: string) => void
+  /** Personaje activo, al que van dirigidos los comandos. */
+  personaje?: string
 }
 
-export function Composer({ deshabilitado, enviando, onEnviar }: Props) {
+export function Composer({ deshabilitado, enviando, onEnviar, personaje = 'NEXO' }: Props) {
   const [texto, setTexto] = useState('')
   const campo = useRef<HTMLTextAreaElement>(null)
   const limpio = texto.trim()
@@ -31,7 +33,7 @@ export function Composer({ deshabilitado, enviando, onEnviar }: Props) {
 
   return (
     <form className="composer" onSubmit={enviar}>
-      <label htmlFor="mensaje" className="solo-lector">Mensaje para NEXO</label>
+      <label htmlFor="mensaje" className="solo-lector">Mensaje para {personaje}</label>
       <div className="composer__campo">
       <textarea
         id="mensaje"
@@ -39,7 +41,7 @@ export function Composer({ deshabilitado, enviando, onEnviar }: Props) {
         value={texto}
         onChange={(e) => setTexto(e.target.value)}
         onKeyDown={alPulsar}
-        placeholder="Introduce un comando para NEXO…"
+        placeholder={`Introduce un comando para ${personaje}…`}
         title="Enter envía · Mayús+Enter inserta un salto de línea · /limpiar empieza una conversación en blanco"
         rows={1}
         maxLength={MAX_CARACTERES}

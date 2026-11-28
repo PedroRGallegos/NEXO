@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, ErrorApi } from '../api/cliente'
 import { crearConModelo } from '../api/crearConversacion'
 import type { Conversacion, Mensaje, ResumenConversacion } from '../api/tipos'
+import { guardarModelo, leerModeloGuardado, olvidarModelo } from '../preferencias'
+import { temaDeModelo } from '../temas'
 
 const INTERVALO_SALUD_MS = 15_000
 
@@ -69,13 +71,16 @@ export function useChat() {
   const informar = (e: unknown) =>
     setError(e instanceof ErrorApi ? e.message : 'Ha ocurrido un error inesperado.')
 
-  /** Conversación nueva; con `modelo`, conserva ese modelo en vez del que el servidor asigna por defecto. */
-  const nueva = useCallback(async (modelo?: string | null) => {
+  /** Conversación nueva; con `modelo`, conserva ese modelo en vez del que el servidor asigna por defecto.
+      Con `recordado` (el modelo guardado de la sesión anterior), si ya no se puede usar se olvida sin avisar
+      y se queda el que asigna el servidor. */
+  const nueva = useCallback(async (modelo?: string | null, { recordado = false } = {}) => {
     try {
       setError(null)
       const { conversacion, error: fallo } = await crearConModelo(api, modelo)
       mostrar(conversacion)
-      if (fallo) informar(fallo)
+      if (fallo && recordado) olvidarModelo()
+      else if (fallo) informar(fallo)
     } catch (e) {
       informar(e)
     }
@@ -84,7 +89,7 @@ export function useChat() {
   /** `/limpiar`: conversación en blanco. La anterior ya está guardada en el servidor y sigue en el historial. */
   const limpiar = useCallback(async () => {
     if (enviando) {
-      setAviso('Espera a que NEXO termine de responder')
+      setAviso(`Espera a que ${temaDeModelo(activa?.modelo).personaje} termine de responder`)
       return
     }
     if (mensajes.length === 0) {
@@ -114,6 +119,7 @@ export function useChat() {
       try {
         setError(null)
         mostrar(await api.cambiarModelo(activa.id, modelo))
+        guardarModelo(modelo) // se recuerda solo si el servidor lo aceptó
         setAviso(`Modelo cambiado a ${modelo}`)
       } catch (e) {
         informar(e)
@@ -126,6 +132,7 @@ export function useChat() {
     async (texto: string) => {
       if (!activa || enviando) return
       const id = activa.id
+      const modelo = activa.modelo // firma de los mensajes provisionales hasta que llega el estado real
       const sigueVisible = () => activaId.current === id
       setError(null)
       setEnviando(true)
@@ -141,7 +148,7 @@ export function useChat() {
             if (sigueVisible()) setMensajes((m) => {
               const ultimo = m[m.length - 1]
               if (ultimo?.parcial) return [...m.slice(0, -1), { ...ultimo, contenido: ultimo.contenido + evento.texto }]
-              return [...m, { rol: 'asistente', contenido: evento.texto, fecha: new Date().toISOString(), parcial: true }]
+              return [...m, { rol: 'asistente', contenido: evento.texto, fecha: new Date().toISOString(), parcial: true, modelo }]
             })
           } else if (sigueVisible()) {
             mostrar(evento.conversacion, usadas)
@@ -168,7 +175,7 @@ export function useChat() {
     if (iniciado.current) return
     iniciado.current = true
     void refrescarLista()
-    void nueva()
+    void nueva(leerModeloGuardado(), { recordado: true })
   }, [nueva, refrescarLista])
 
   useEffect(() => {

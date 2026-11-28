@@ -71,7 +71,7 @@ datos/
 └── uso.csv            uso de herramientas y tokens/coste real del LLM
 ```
 
-`uso.csv` incluye `timestamp,question,output_tokens,cost` para las llamadas LLM y columnas separadas para el uso de herramientas. Los CSV antiguos de herramientas se migran al nuevo formato al iniciar.
+`uso.csv` empieza por la cabecera exigida por el enunciado, `fecha,herramienta,argumentos,exito,milisegundos`, y añade detrás `timestamp,question,output_tokens,cost` para las llamadas LLM. Los CSV antiguos (de 5 o 9 columnas) se migran solos al iniciar sin perder filas; uno con una cabecera desconocida se aparta como `uso.csv.<fecha>.bak` y se empieza otro.
 
 ### Tests
 
@@ -81,7 +81,7 @@ python -m unittest discover -s tests -t .
 
 Para ejecutar **todos los tests** (Python y frontend) de una vez y ver un resumen: `python ejecutar_tests.py` (opciones y estados en [nexo/docs/PRUEBAS.md](nexo/docs/PRUEBAS.md)). También se pueden ejecutar con `pytest`. Instala `requirements-dev.txt` para ejecutar todas las pruebas, incluidas las de la API web.
 
-Hay 120 funciones `test_*` en Python (recuento estático de `tests/`). Los ficheros `test_api.py` (19) y `test_modelo_llm.py` (11) necesitan además FastAPI; sin ellos pasan 90 tests de Python. El frontend tiene unos 35 casos de vitest (`npm test` en `frontend/`). Para comprobar el proveedor LLM real con tu `.env` está `python probar_llm.py` (`--modelos` lista los modelos que admite tu clave).
+Hay 171 tests de Python, que pasan todos con las dependencias de `requirements-dev.txt` (`test_api.py`, `test_modelo_llm.py` y `test_a2_cache_seguridad_paginacion.py` necesitan FastAPI). El frontend tiene 96 tests de Vitest (`npm test` en `frontend/`), 24 de ellos de componentes con React Testing Library y jsdom. Para comprobar el proveedor LLM real con tu `.env` está `python probar_llm.py` (`--modelos` lista los modelos que admite tu clave).
 
 ## 3. Nivel alcanzado
 
@@ -416,7 +416,7 @@ python main_web.py                 # http://127.0.0.1:8000
 cd frontend && npm install
 npm run build                      # regenera dist/
 npm run dev                        # http://localhost:5173 con recarga; requiere python main_web.py en marcha
-npm test                           # vitest: streaming, sorpresas, formato Markdown, voz, comandos, imágenes y modelos
+npm test                           # vitest: lógica (streaming, sorpresas, formato, voz, temas...) y componentes (jsdom)
 ```
 
 Variables de entorno del servidor: `NEXO_PUERTO` (por defecto 8000) y `NEXO_CORS` (orígenes permitidos separados por comas; por defecto `http://localhost:5173,http://127.0.0.1:5173`). Para habilitar el LLM:
@@ -451,7 +451,7 @@ Los modelos gpt-oss razonan y gastan tokens pensando, de ahí `LLM_REASONING_EFF
 - **Configuración:** selector con ModeloReglas y ModeloEco en un grupo «Modelos locales» y ModeloLLM aparte, en «Modelo remoto · API». ModeloLLM aparece siempre: sin `LLM_API_KEY` sale desactivado con la etiqueta «NO CONFIGURADO» y el motivo; con clave se puede elegir y muestra el modelo del proveedor. Lista de herramientas leída de la API.
 - **Estadísticas:** peticiones, conversaciones, tokens estimados, tokens reales/coste LLM y uso/fallos por herramienta (de `uso.csv`).
 - Las conversaciones se guardan automáticamente tras cada mensaje, por lo que `/guardar` no tiene botón propio.
-- **Sorpresas:** solo queda una: al escribir «Fernando Alonso» (en cualquier combinación de mayúsculas y minúsculas, solo como expresión completa) aparece Fernando Alonso haciendo su celebración del GP de Australia 2006, animada en bucle a partir de tres fotogramas reales del vídeo (`frontend/public/sorpresas/alonso-australia-2006.webp`, 106 KB), con confeti y el lema «Siempre se puede ganar» debajo. Si la imagen no carga, se usa la foto `fernando-alonso.jpg`. La detección se define en `frontend/src/huevos.ts`, un registro fácil de ampliar, y la animación en `components/Huevo.tsx`. Además, el chat contesta con una foto (`frontend/public/sorpresas/fernando-alonso.jpg`, aportada por el equipo). Esa respuesta está en `dominio/sorpresas.py` (solo la conoce `ModeloReglas`), se guarda en el historial como cualquier mensaje y la consola la muestra como texto. El chat solo admite imágenes de la carpeta `/sorpresas/`. La sorpresa del «67» se eliminó: escribir 67 es un mensaje normal.
+- **Sorpresas:** solo queda una: al escribir «Fernando Alonso» (en cualquier combinación de mayúsculas y minúsculas, solo como expresión completa) aparece Fernando Alonso haciendo su celebración del GP de Australia 2006, animada en bucle a partir de tres fotogramas reales del vídeo (`frontend/public/sorpresas/alonso-australia-2006.webp`, 106 KB), con confeti y el lema «Siempre se puede ganar» debajo. Si la imagen no carga, se usa la foto `fernando-alonso.jpg`. La detección se define en `frontend/src/huevos.ts`, un registro fácil de ampliar, y la animación en `components/Huevo.tsx`. Además, el chat contesta con una imagen fija de la celebración (`frontend/public/sorpresas/alonso-australia-2006-foto.webp`) y el lema. Esa respuesta está en `dominio/sorpresas.py` (solo la conoce `ModeloReglas`), se guarda en el historial como cualquier mensaje y la consola la muestra como texto. El chat solo admite imágenes de la carpeta `/sorpresas/`. La sorpresa del «67» se eliminó: escribir 67 es un mensaje normal.
 - **Adaptación a pantallas:** menús compactos para que a 1920x1080 todo quepa sin scroll de página. Las media queries están reunidas en `frontend/src/estilos/responsive.css` (se carga la última): cajón lateral en pantallas estrechas o bajas, paneles a pantalla completa en móvil y esfera más baja en alturas de 800 px o menos. Quedan copias antiguas de `@media` en otras hojas, inocuas porque `responsive.css` gana por cascada.
 
 ### Streaming

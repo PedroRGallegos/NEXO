@@ -7,6 +7,7 @@ usa por polimorfismo: nunca necesita saber cuál es cuál.
 import copy
 import math
 import operator
+import re
 from datetime import datetime
 from typing import Callable
 
@@ -17,9 +18,14 @@ NO_ENCONTRADO = "No encontrado"
 
 
 def _a_numero(valor, nombre: str) -> float:
-    """Convierte ``valor`` en un número finito o lanza ``ArgumentosInvalidos``."""
+    """Convierte ``valor`` en un número finito o lanza ``ArgumentosInvalidos``.
+
+    Admite textos como ``"79,9"``, ``"-5"``, ``"−5"`` (signo menos tipográfico) o ``"1e5"``.
+    """
     if isinstance(valor, bool):
         raise ArgumentosInvalidos(f"El argumento '{nombre}' debe ser un número, no {valor!r}.")
+    if isinstance(valor, str):
+        valor = valor.strip().replace("−", "-").replace(",", ".")
     try:
         numero = float(valor)
     except (TypeError, ValueError):
@@ -37,6 +43,49 @@ def _formatear_numero(numero: float) -> str:
     if numero == int(numero):
         return str(int(numero))
     return f"{numero:.10f}".rstrip("0").rstrip(".")
+
+
+# --- Extracción de operaciones del texto libre (sin eval) ------------------------------------
+# Número: entero o decimal (punto o coma) con exponente opcional: 3 · 79,9 · 2.5 · 1e5 · 1,5E-3
+_NUMERO = r"\d+(?:[.,]\d+)?(?:[eE][+-]?\d+)?"
+# Fechas y similares (2024-05-01, 01/05/2024, 1-5-24): tres grupos unidos por el mismo - o /,
+# sin espacios. No son restas ni divisiones: se tapan antes de buscar la operación.
+_PATRON_FECHA = re.compile(r"(?<![\w.,])\d{1,4}([-/])\d{1,2}\1\d{1,4}(?!\d)")
+# a OP b. El signo de ``a`` solo cuenta si no va pegado a algo anterior («5-3» es 5 - 3);
+# ``b`` admite signo propio («3 * -2», «10 - -4»).
+_PATRON_OPERACION = re.compile(
+    rf"(?<![\w.,])(?P<a>[-−]?{_NUMERO})\s*(?P<op>[-+*/x×÷−])\s*(?P<b>[-−]?{_NUMERO})(?![\w.,]*\d)",
+    re.IGNORECASE,
+)
+_OPERADOR_CANONICO = {"x": "*", "X": "*", "×": "*", "÷": "/", "−": "-"}
+
+
+def convertir_numero(texto: str) -> int | float:
+    """'3' -> 3, '79,9' -> 79.9, '-5' -> -5, '1e5' -> 100000. Lanza ``ValueError`` si no es un número."""
+    numero = float(texto.strip().replace("−", "-").replace(",", "."))
+    return int(numero) if numero.is_integer() else numero
+
+
+def extraer_operacion(texto: str) -> tuple[int | float, str, int | float] | None:
+    """Primera operación ``a OP b`` escrita en ``texto``, como ``(a, operacion, b)``; ``None`` si no hay.
+
+    Sin ``eval``: se reconoce con expresiones regulares. Entiende negativos (``-5 + 3``),
+    notación científica (``1e5 * 2``) y no confunde fechas como ``2024-05-01`` con restas.
+    """
+    if not isinstance(texto, str):
+        return None
+    sin_fechas = _PATRON_FECHA.sub(" ", texto)
+    coincidencia = _PATRON_OPERACION.search(sin_fechas)
+    if coincidencia is None:
+        return None
+    simbolo = coincidencia.group("op")
+    operacion = _OPERADOR_CANONICO.get(simbolo, simbolo)
+    try:
+        a = convertir_numero(coincidencia.group("a"))
+        b = convertir_numero(coincidencia.group("b"))
+    except (ValueError, OverflowError):
+        return None
+    return a, operacion, b
 
 
 def _mejor_coincidencia(texto: str, catalogo: dict):
@@ -185,6 +234,53 @@ class BuscadorFAQ(Herramienta):
         return NO_ENCONTRADO if clave is None else self.FAQ[clave]
 
 
+_UNIDADES = {"tb", "gb", "mb"}  # «1 TB» se lee como «1tb», igual que en las claves del catálogo
+_SINONIMOS = {"gpu": "grafica", "disco": "ssd", "memoria": "ram", "pantalla": "monitor"}
+
+
+def _fichas(texto: str) -> list[str]:
+    """Palabras normalizadas, con cada cantidad unida a su unidad y los sinónimos resueltos."""
+    lista = palabras(texto)
+    fichas: list[str] = []
+    i = 0
+    while i < len(lista):
+        actual = lista[i]
+        if actual.isdigit() and i + 1 < len(lista) and lista[i + 1] in _UNIDADES:
+            actual += lista[i + 1]
+            i += 1
+        fichas.append(_SINONIMOS.get(actual, actual))
+        i += 1
+    return fichas
+
+
+def _aparece(ficha_clave: str, fichas_texto: set[str]) -> bool:
+    """La palabra de la clave está en el texto, también en plural («teclados», «monitores»)."""
+    return any(f in fichas_texto for f in (ficha_clave, ficha_clave + "s", ficha_clave + "es"))
+
+
+def _mejor_producto(texto: str, catalogo: dict):
+    """Clave del catálogo que MEJOR encaja con ``texto`` (``None`` si ninguna o si hay empate).
+
+    Cada palabra de la clave que aparece en el texto suma 1 punto (0,5 si es solo un número,
+    porque «27» o «16» distinguen poco). A igual puntuación gana la clave cubierta en mayor
+    proporción. Si dos productos quedan exactamente empatados, la pregunta es ambigua.
+    """
+    fichas_texto = set(_fichas(texto))
+    puntuaciones = []
+    for clave in catalogo:
+        fichas_clave = clave.split()
+        acertadas = [f for f in fichas_clave if _aparece(f, fichas_texto)]
+        puntos = sum(0.5 if f.isdigit() else 1.0 for f in acertadas)
+        if puntos > 0:
+            puntuaciones.append(((puntos, len(acertadas) / len(fichas_clave)), clave))
+    if not puntuaciones:
+        return None
+    puntuaciones.sort(key=lambda par: par[0], reverse=True)
+    if len(puntuaciones) > 1 and puntuaciones[0][0] == puntuaciones[1][0]:
+        return None  # ambiguo: mejor no adivinar
+    return puntuaciones[0][1]
+
+
 class ConsultaStock(Herramienta):
     """Consulta las unidades disponibles de un producto del catálogo."""
 
@@ -207,7 +303,7 @@ class ConsultaStock(Herramienta):
     def ejecutar(self, producto=None, **_) -> str:
         if not isinstance(producto, str) or not producto.strip():
             raise ArgumentosInvalidos("Falta el argumento 'producto' (texto no vacío).")
-        clave = _mejor_coincidencia(producto, self.STOCK)
+        clave = _mejor_producto(producto, self.STOCK)
         if clave is None:
             return NO_ENCONTRADO
         nombre, unidades = self.STOCK[clave]

@@ -44,7 +44,7 @@ class Agente:
         """Procesa un mensaje del usuario y devuelve la respuesta final de NEXO.
 
         Lanza ``HerramientaNoEncontrada`` si el modelo pide una herramienta inexistente
-        y ``LimiteContextoSuperado`` si la conversación excede el límite de tokens.
+        y ``LimiteContextoSuperado`` si el mensaje no cabe ni resumiendo los intercambios antiguos.
         """
         texto = ""
         for evento in self.procesar_por_pasos(texto_usuario):
@@ -59,7 +59,7 @@ class Agente:
         por cada herramienta ejecutada y, al terminar, ``{"tipo": "final", "texto"}``.
         """
         self._llamadas = []
-        self.conversacion.agregar(Mensaje("usuario", texto_usuario))
+        self._agregar(Mensaje("usuario", texto_usuario))
 
         herramientas = list(self._herramientas.values())
         for _ in range(MAX_VUELTAS):
@@ -90,28 +90,59 @@ class Agente:
             "fragmentada": False,
         }
 
+    @property
+    def id_modelo(self) -> str | None:
+        """Id estable del modelo activo ('reglas', 'eco', 'llm'...), o ``None`` si no tiene."""
+        return getattr(self.modelo, "id", None)
+
     def _cerrar_con_texto(self, texto: str) -> str:
-        self.conversacion.agregar(Mensaje("asistente", texto))
+        self._agregar(Mensaje("asistente", texto, modelo=self.id_modelo))
         self._compactar_si_hace_falta()
         return texto
 
-    def _compactar_si_hace_falta(self) -> None:
-        """Sustituye los intercambios antiguos por un resumen cuando se acerca el límite de tokens.
+    def _agregar(self, mensaje: Mensaje) -> None:
+        """Añade ``mensaje`` a la conversación resumiendo ANTES lo antiguo si con él se supera el 80 %.
 
-        Siempre se conserva intacto el último intercambio (desde el último mensaje del usuario).
+        Solo se rechaza (``LimiteContextoSuperado``) si ni siquiera compactando cabe; en ese caso
+        la conversación queda intacta.
         """
         conversacion = self.conversacion
-        if conversacion.tokens_estimados() <= UMBRAL_RESUMEN * conversacion.limite_tokens:
-            return
+        if conversacion.tokens_con(mensaje) > UMBRAL_RESUMEN * conversacion.limite_tokens:
+            self._compactar_antiguos(nuevo=mensaje)
+        conversacion.agregar(mensaje)
+
+    def _compactar_si_hace_falta(self) -> None:
+        """Tras cerrar un intercambio, resume los anteriores si se ha superado el 80 % del límite."""
+        conversacion = self.conversacion
+        if conversacion.tokens_estimados() > UMBRAL_RESUMEN * conversacion.limite_tokens:
+            self._compactar_antiguos()
+
+    def _compactar_antiguos(self, nuevo: Mensaje | None = None) -> None:
+        """Sustituye los intercambios antiguos por un resumen.
+
+        Siempre se conserva intacto el intercambio en curso: si ``nuevo`` es un mensaje del usuario,
+        todo lo anterior es antiguo; si no, lo es lo previo al último mensaje del usuario. Si aun
+        resumiendo ``nuevo`` no cabría en el límite, no se toca nada (``agregar`` lo rechazará).
+        """
+        conversacion = self.conversacion
         mensajes = conversacion.get_mensajes()
-        posiciones_usuario = [i for i, m in enumerate(mensajes) if m.rol == "usuario"]
-        if not posiciones_usuario:
-            return
-        inicio_ultimo = posiciones_usuario[-1]
-        solo_resumen_previo = inicio_ultimo == 1 and mensajes[0].contenido.startswith(PREFIJO_RESUMEN)
-        if inicio_ultimo == 0 or solo_resumen_previo:
+        if nuevo is not None and nuevo.rol == "usuario":
+            inicio_actual = len(mensajes)
+        else:
+            posiciones_usuario = [i for i, m in enumerate(mensajes) if m.rol == "usuario"]
+            if not posiciones_usuario:
+                return
+            inicio_actual = posiciones_usuario[-1]
+        solo_resumen_previo = inicio_actual == 1 and mensajes[0].contenido.startswith(PREFIJO_RESUMEN)
+        if inicio_actual == 0 or solo_resumen_previo:
             return  # no hay nada antiguo que resumir
-        conversacion.compactar(self._resumir(mensajes[:inicio_ultimo]), inicio_ultimo)
+        resumen = self._resumir(mensajes[:inicio_actual])
+        textos_resultantes = [f"{PREFIJO_RESUMEN}{resumen}"] + [m.contenido for m in mensajes[inicio_actual:]]
+        if nuevo is not None:
+            textos_resultantes.append(nuevo.contenido)
+        if Conversacion.estimar_tokens(textos_resultantes) > conversacion.limite_tokens:
+            return  # ni compactando cabe: mejor rechazar sin perder el historial
+        conversacion.compactar(resumen, inicio_actual)
 
     @staticmethod
     def _resumir(mensajes: list[Mensaje]) -> str:
@@ -141,16 +172,16 @@ class Agente:
         inicio = time.perf_counter()
         try:
             resultado = herramienta.ejecutar(**argumentos)
-            mensaje = Mensaje.de_herramienta(nombre, resultado)
+            mensaje = Mensaje.de_herramienta(nombre, resultado, modelo=self.id_modelo)
         except ArgumentosInvalidos as error:
             exito = False
             resultado = str(error)
-            mensaje = Mensaje.de_herramienta(nombre, resultado, error=True)
+            mensaje = Mensaje.de_herramienta(nombre, resultado, error=True, modelo=self.id_modelo)
         milisegundos = (time.perf_counter() - inicio) * 1000
 
         if self._registro is not None:
             self._registro.registrar(nombre, argumentos, exito, milisegundos)
-        self.conversacion.agregar(mensaje)
+        self._agregar(mensaje)
         return {
             "tipo": "herramienta",
             "nombre": nombre,

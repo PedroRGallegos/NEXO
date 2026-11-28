@@ -109,11 +109,11 @@ class TestPersistencia(unittest.TestCase):
         cabecera = ruta.read_text(encoding="utf-8").splitlines()[0]
         self.assertEqual(
             cabecera,
-            "timestamp,question,output_tokens,cost,fecha,herramienta,argumentos,exito,milisegundos",
+            "fecha,herramienta,argumentos,exito,milisegundos,timestamp,question,output_tokens,cost",
         )
         # Reabrir no duplica la cabecera ni borra datos
         RegistroUso(ruta)
-        self.assertEqual(ruta.read_text(encoding="utf-8").count("timestamp,question"), 1)
+        self.assertEqual(ruta.read_text(encoding="utf-8").count("fecha,herramienta"), 1)
         self.assertEqual(RegistroUso(ruta).resumen()["calculadora"]["usos"], 2)
 
     def test_migra_el_csv_de_herramientas_existente_y_conserva_sus_filas(self):

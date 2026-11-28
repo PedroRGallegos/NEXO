@@ -106,6 +106,8 @@ La correspondencia sale de la recomendación de la investigación del 17 de novi
 | TypeScript | Tipado del frontend                                          | https://www.typescriptlang.org |
 | Vite       | Herramienta de desarrollo y compilación (`npm run build`)    | https://vite.dev               |
 | Vitest     | Tests del frontend                                           | https://vitest.dev             |
+| React Testing Library 16.3.3 y jsdom 31.0.1 | Tests de componentes del frontend (solo desarrollo; no van en el `dist`) | https://testing-library.com · https://github.com/jsdom/jsdom |
+| Web Speech API (`speechSynthesis`) | Lectura en voz alta opcional de las respuestas, con voz del sistema | https://developer.mozilla.org/es/docs/Web/API/SpeechSynthesis |
 | FastAPI    | API que sirve la interfaz y el streaming                     | https://fastapi.tiangolo.com   |
 | Playwright | Capturas y comprobaciones en navegador durante el desarrollo | https://playwright.dev         |
 | esbuild    | Compilación del `dist/` incluido en esta entrega             | https://esbuild.github.io      |

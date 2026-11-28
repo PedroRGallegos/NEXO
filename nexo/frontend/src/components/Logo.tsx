@@ -10,8 +10,9 @@ interface Props {
 
 const MARCAS = Array.from({ length: 24 }, (_, i) => i)
 
-/** Emblema de NEXO: sello corporativo de anillos fragmentados alrededor de un núcleo. */
-export function Logo({ tamano = 40, animado = true, className = '', titulo }: Props) {
+/** Emblema de NEXO: sello corporativo de anillos fragmentados alrededor de un núcleo.
+    `animado`: un solo giro al aparecer (nunca en bucle). Al pasar el ratón gira una vez más. */
+export function Logo({ tamano = 40, animado = false, className = '', titulo }: Props) {
   return (
     <svg
       className={`logo${animado ? ' logo--animado' : ''} ${className}`.trim()}

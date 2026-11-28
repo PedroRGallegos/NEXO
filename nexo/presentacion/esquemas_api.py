@@ -3,6 +3,8 @@
 from pydantic import BaseModel, ConfigDict, Field
 
 MAX_CARACTERES_MENSAJE = 2000
+LIMITE_LISTADO_POR_DEFECTO = 100  # GET /api/conversaciones?limite=...
+LIMITE_LISTADO_MAX = 200
 
 
 class PeticionMensaje(BaseModel):

@@ -16,18 +16,25 @@ _PATRON_HERRAMIENTA = re.compile(r"^\[(?P<nombre>[^\]]+)\]\s*(?P<resto>.*)$", re
 
 
 class Mensaje:
-    """Un mensaje de la conversación. Es inmutable de cara al exterior."""
+    """Un mensaje de la conversación. Es inmutable de cara al exterior.
 
-    def __init__(self, rol: str, contenido: str, fecha: str | None = None):
+    ``modelo`` es el id del modelo que generó el mensaje (``'reglas'``, ``'eco'``, ``'llm'``...).
+    Vale ``None`` en los mensajes del usuario, en los resúmenes automáticos y en datos antiguos.
+    """
+
+    def __init__(self, rol: str, contenido: str, fecha: str | None = None, modelo: str | None = None):
         if rol not in ROLES_VALIDOS:
             raise ValueError(
                 f"Rol '{rol}' no válido. Roles permitidos: {', '.join(ROLES_VALIDOS)}"
             )
         if not isinstance(contenido, str):
             raise TypeError("El contenido de un mensaje debe ser texto.")
+        if modelo is not None and not isinstance(modelo, str):
+            raise TypeError("El modelo de un mensaje debe ser texto o None.")
         self._rol = rol
         self._contenido = contenido
         self._fecha = fecha or datetime.now().isoformat()
+        self._modelo = modelo or None  # "" se trata como "sin modelo"
 
     # --- Solo lectura -----------------------------------------------------
     @property
@@ -42,17 +49,31 @@ class Mensaje:
     def fecha(self) -> str:
         return self._fecha
 
+    @property
+    def modelo(self) -> str | None:
+        """Id del modelo que generó el mensaje, o ``None``."""
+        return self._modelo
+
     # --- Constructores alternativos ---------------------------------------
     @classmethod
-    def de_herramienta(cls, nombre: str, resultado: str, error: bool = False) -> "Mensaje":
+    def de_herramienta(
+        cls, nombre: str, resultado: str, error: bool = False, modelo: str | None = None
+    ) -> "Mensaje":
         """Crea un mensaje de rol ``herramienta`` con el formato ``[nombre] resultado``."""
         prefijo = PREFIJO_ERROR if error else ""
-        return cls("herramienta", f"[{nombre}] {prefijo}{resultado}")
+        return cls("herramienta", f"[{nombre}] {prefijo}{resultado}", modelo=modelo)
 
     @classmethod
     def from_dict(cls, datos: dict) -> "Mensaje":
-        """Reconstruye un mensaje a partir del diccionario de ``to_dict()``."""
-        return cls(datos["rol"], datos["contenido"], datos.get("fecha"))
+        """Reconstruye un mensaje a partir del diccionario de ``to_dict()``.
+
+        Acepta diccionarios antiguos sin la clave ``modelo``; un valor que no sea texto se ignora.
+        """
+        modelo = datos.get("modelo")
+        return cls(
+            datos["rol"], datos["contenido"], datos.get("fecha"),
+            modelo if isinstance(modelo, str) else None,
+        )
 
     # --- Utilidades -------------------------------------------------------
     def desglosar_herramienta(self) -> tuple[str, str, bool]:
@@ -71,13 +92,18 @@ class Mensaje:
         return coincidencia.group("nombre"), texto, es_error
 
     def to_dict(self) -> dict:
-        return {"rol": self._rol, "contenido": self._contenido, "fecha": self._fecha}
+        return {
+            "rol": self._rol,
+            "contenido": self._contenido,
+            "fecha": self._fecha,
+            "modelo": self._modelo,
+        }
 
     def __str__(self) -> str:
         return f"[{self._rol}] {self._contenido}"
 
     def __repr__(self) -> str:
-        return f"Mensaje(rol={self._rol!r}, contenido={self._contenido!r})"
+        return f"Mensaje(rol={self._rol!r}, contenido={self._contenido!r}, modelo={self._modelo!r})"
 
 
 class Conversacion:
@@ -108,6 +134,22 @@ class Conversacion:
     def _contar_palabras(mensajes: list[Mensaje]) -> int:
         return sum(len(m.contenido.split()) for m in mensajes)
 
+    @classmethod
+    def estimar_tokens(cls, textos: list[str]) -> int:
+        """Tokens que ocuparían estos textos con la misma estimación que la conversación."""
+        return cls._tokens_de(sum(len(t.split()) for t in textos))
+
+    def tokens_con(self, mensaje: Mensaje) -> int:
+        """Tokens que tendría la conversación si se le añadiera ``mensaje`` (no lo añade)."""
+        return self._tokens_de(self.__palabras + len(mensaje.contenido.split()))
+
+    def palabras_disponibles(self) -> int:
+        """Cuántas palabras más caben sin superar el límite de tokens (0 si no cabe ninguna)."""
+        disponibles = max(0, int(self._limite_tokens / self.TOKENS_POR_PALABRA) + 1 - self.__palabras)
+        while disponibles > 0 and self._tokens_de(self.__palabras + disponibles) > self._limite_tokens:
+            disponibles -= 1
+        return disponibles
+
     def agregar(self, mensaje: Mensaje) -> None:
         """Añade un mensaje. Si con él se supera el límite, lanza ``LimiteContextoSuperado``
         y el mensaje NO se añade."""
@@ -125,7 +167,9 @@ class Conversacion:
 
     def compactar(self, resumen: str, conservar_desde: int) -> None:
         """Sustituye los mensajes anteriores a la posición ``conservar_desde`` por un único
-        mensaje-resumen. Así gestionan la memoria los agentes reales."""
+        mensaje-resumen. Así gestionan la memoria los agentes reales.
+
+        El resumen lo genera el agente, no un modelo: su ``modelo`` es ``None``."""
         if not 0 < conservar_desde <= len(self.__mensajes):
             raise ValueError("Posición de compactación fuera de rango.")
         mensaje_resumen = Mensaje("asistente", f"{PREFIJO_RESUMEN}{resumen}")

@@ -110,9 +110,9 @@ body {
 .composer { border-top: 1px solid var(--borde); background: rgba(6, 10, 15, 0.9); position: relative; }
 .composer::before { content: ''; position: absolute; left: 0; top: -1px; width: 140px; height: 3px; background: var(--peligro); }
 .composer textarea { border-radius: 0; font-family: var(--fuente-hud); background: #060b11; clip-path: var(--corte); }
-.composer textarea::placeholder { color: #4f6b79; }
+.composer textarea::placeholder { color: #8197a3; } /* 6:1 sobre el campo (WCAG AA) */
 .composer textarea:focus { border-color: var(--acento); box-shadow: none; background: #0a121a; }
-.composer__contador { color: #4f6b79; }
+.composer__contador { color: #8197a3; }
 /* --- Paneles -------------------------------------------------------------------------------------- */
 .panel { background: linear-gradient(180deg, #0a1119, #070b11); border-left: 1px solid var(--borde); position: relative; }
 .panel::before { content: ''; position: absolute; left: -1px; top: 0; width: 2px; height: 96px; background: linear-gradient(180deg, var(--magenta), transparent); }

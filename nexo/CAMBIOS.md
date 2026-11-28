@@ -147,3 +147,57 @@
 - **JARVIS:** la esfera gana un HUD holográfico exterior (anillo graduado cada 2°, arcos que giran en sentidos opuestos, marcas de datos que se encienden por turnos, retícula y anillo interior discontinuo), un destello horizontal en el núcleo y un resplandor (bloom). El bloom es una copia reducida a 1/5 y desenfocada en un segundo canvas que el navegador amplía y mezcla en `screen`. Debajo, un proyector de luz suave da sensación de holograma proyectado. Todo se activa desde la paleta (`escala`, `hud`, `resplandor`, `destello`): la esfera general de NEXO no cambia. Se mantienen el tope de 20/30 fps y la pausa con pestaña oculta o movimiento reducido.
 - **Sorpresa «Fernando Alonso»:** se retira el piloto genérico dibujado; la IA no dibuja ni genera personas reales. Ahora aparece Alonso haciendo su celebración del GP de Australia 2006, a partir de tres capturas reales del vídeo aportadas por el equipo. Cada captura se recortó en vertical, se alineó por el casco, se limpió el ruido de compresión, se enfocó un poco, se ajustó el color y se difuminó el logo de F1 TV. Las tres forman una tira de 4 cuadros (1-2-3-2, 106 KB, `alonso-australia-2006.webp`) que CSS anima con `steps(4)`. Lleva marco dorado, confeti y el lema «Siempre se puede ganar» debajo. Con movimiento reducido se queda en el primer cuadro, y si la imagen no carga se usa `fernando-alonso.jpg`.
 
+## Mejoras con agentes en paralelo (revisión 21)
+Cuatro subagentes trabajaron a la vez, cada uno con archivos propios: A1 dominio y persistencia, A2 API y servicios, B interfaz y C tests de interfaz. El coordinador definió los contratos entre ellos, integró, midió y probó el conjunto con el servidor real.
+
+**Dominio y persistencia (A1)**
+- Cada mensaje guarda el modelo que lo generó (`Mensaje.modelo`, `"modelo"` en el JSON; `null` en mensajes del usuario, resúmenes y datos antiguos). Los modelos tienen un `id` estable (`reglas`, `eco`, `llm`).
+- Calculadora sin `eval`: negativos (`-5 + 3`, `3 * -2`), notación científica (`1e5`, `2.5E-1`), `x`/`×`/`÷`; las fechas (`2024-05-01`) ya no se toman por restas.
+- Stock: la herramienta elige la mejor coincidencia de producto (plurales, unidades como «16 GB», sinónimos), no la primera; un empate total se trata como ambiguo.
+- Contexto: se resume lo antiguo antes de rechazar un mensaje, y solo se rechaza si ni así cabe. El eco ya no puede desbordar el límite (se recorta con aviso).
+- `uso.csv` con la cabecera del enunciado (`fecha,herramienta,argumentos,exito,milisegundos`) más las columnas del LLM detrás. Los ficheros antiguos se migran solos; uno desconocido se aparta como `.bak`.
+- Sorpresa de Alonso: el chat responde con la imagen fija de la celebración y «Siempre se puede ganar».
+
+**API y servicios (A2)**
+- `GestorConversaciones` con caché LRU de 64 agentes (`NEXO_MAX_AGENTES`) que nunca expulsa uno en uso y recarga de disco al volver.
+- Estadísticas cacheadas e invalidadas con una versión del gestor.
+- Cabeceras de seguridad en todas las respuestas: `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy` y CSP que solo permite lo que usa el frontend (la imagen de Bender incluida).
+- Paginación del historial: `GET /api/conversaciones?limite=&desplazamiento=`, con `X-Total-Count`.
+- Se retira `POST /api/conversaciones/{id}/mensajes` (sin streaming); sus tests pasan a usar el streaming sin perder cobertura.
+
+**Interfaz (B)**
+- Cada respuesta se firma con el personaje de su modelo; si es de otro modelo distinto del actual, lleva una franja de su color.
+- Se recuerda el último modelo elegido al recargar (`localStorage`, con respaldo si no está disponible).
+- Voz real opcional: botón «voz» con Web Speech API, en español y con velocidad y tono por personaje. No lee marcas de imagen ni Markdown, se corta al enviar otro mensaje o cambiar de conversación y se oculta si el navegador no la soporta.
+- Fundido de 360 ms al cambiar de identidad, sin animación con movimiento reducido.
+- El logo de la bienvenida y el compositor («Introduce un comando para JARVIS…») usan el personaje activo.
+- Contraste WCAG AA: se corrigen cinco pares que no llegaban (placeholder y contador en los tres temas, botón y «$» de Ultron), y el placeholder del tema general (3,49 → 6,48).
+- Rendimiento: el logo ya no gira en bucle (un giro al aparecer y otro al pasar el ratón).
+
+**Tests de interfaz (C)**
+- React Testing Library 16.3.3 y jsdom 31.0.1 como dependencias de desarrollo. 24 tests de componentes: selector, sorpresa, avatares de Bender, JARVIS y Ultron con sus respaldos, mensaje y compositor.
+- Destaparon un fallo real: el botón de cerrar la sorpresa la cerraba dos veces (el clic subía al diálogo). Corregido.
+
+**Integración (coordinador)**
+- `index.html` se servía sin `Cache-Control` y el navegador podía quedarse con una versión vieja que pedía un bundle anterior. Ahora el HTML y los archivos públicos van con `no-cache` y `/assets/` con hash con `immutable` (test incluido).
+- Texto alternativo de la foto de la celebración en el chat, y las imágenes del chat limitadas a 360 px de alto.
+
+**Medidas (Chrome sin interfaz, en reposo, 3 × 6 s por identidad, mismo script antes y después)**
+
+| Identidad | Tareas del navegador | Estilo y layout | JavaScript |
+|---|---|---|---|
+| JARVIS | 50,3 → 23,2 ms/s | 16,9 → 2,5 ms/s | 8,3 → 9,3 ms/s |
+| Bender | 44,1 → 2,4 ms/s | 19,2 → 0,1 ms/s | 0,1 → 0,1 ms/s |
+| Ultron | 24,2 → 2,0 ms/s | 10,1 → 0,2 ms/s | 0,0 → 0,1 ms/s |
+
+La mejora viene sobre todo de quitar el giro permanente del logo SVG, que obligaba a recalcular estilos y repintar en cada fotograma. Es una sola máquina y sin GPU dedicada en modo sin interfaz: son cifras orientativas.
+
+**Tests:** 171 de Python y 96 de Vitest, todos en verde. Probado de extremo a extremo con el servidor real: autoría por mensaje tras cambiar de modelo, `-5 + 3 = -2`, stock, sorpresa con su foto, modelo recordado al recargar, imagen de Bender bajo la CSP, cabeceras, paginación y endpoint retirado (405).
+
+**Limitaciones conocidas**
+- «¿hay 27 teclados?» no lo reconoce `ModeloReglas` como consulta de stock. La mejora de stock elige bien el producto dentro de la herramienta, pero no amplía las frases que la activan.
+- Sin parámetros, el historial devuelve las 100 conversaciones más recientes.
+- Una conversación nueva y vacía que salga de la caché antes de su primer mensaje se pierde (harían falta más de 64 accesos a otras entretanto).
+- Las voces disponibles dependen del sistema operativo.
+- Si una respuesta del LLM no cabe ni resumiendo, se rechaza después de generarla.
+

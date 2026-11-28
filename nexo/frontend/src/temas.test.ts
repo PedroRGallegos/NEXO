@@ -1,5 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import { TEMAS, temaDeModelo } from './temas'
+import { TEMAS, temaDeMensaje, temaDeModelo } from './temas'
+
+describe('temaDeMensaje', () => {
+  it('firma con el modelo que generó el mensaje, no con el actual', () => {
+    expect(temaDeMensaje({ modelo: 'eco' }, 'llm').personaje).toBe('BENDER')
+    expect(temaDeMensaje({ modelo: 'reglas' }, 'eco').personaje).toBe('JARVIS')
+  })
+
+  it('sin modelo (datos antiguos) usa el modelo actual de la conversación', () => {
+    expect(temaDeMensaje({}, 'llm').personaje).toBe('ULTRON')
+    expect(temaDeMensaje({ modelo: null }, 'reglas').personaje).toBe('JARVIS')
+    expect(temaDeMensaje({ modelo: null }, null).id).toBe('general')
+  })
+})
 
 describe('temaDeModelo', () => {
   it('asigna cada modelo del servidor a su identidad', () => {
