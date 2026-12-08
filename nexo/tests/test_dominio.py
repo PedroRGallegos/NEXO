@@ -113,6 +113,11 @@ class TestHerramientas(unittest.TestCase):
         self.assertIn("Bizum", buscador.ejecutar(pregunta="puedo pagar con tarjeta"))
         self.assertEqual(buscador.ejecutar(pregunta="blablabla"), "No encontrado")
 
+    def test_buscador_faq_entiende_plurales(self):
+        buscador = BuscadorFAQ()
+        self.assertIn("30 días", buscador.ejecutar(pregunta="¿Cuál es la política de devoluciones?"))
+        self.assertIn("24-48 h", buscador.ejecutar(pregunta="¿Cuánto tardan los envíos?"))
+
     def test_polimorfismo_str(self):
         self.assertTrue(str(Calculadora()).startswith("🔧 calculadora:"))
 

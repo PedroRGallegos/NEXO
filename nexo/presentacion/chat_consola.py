@@ -6,6 +6,7 @@ No toma decisiones de negocio.
 
 import json
 import re
+import sys
 import unicodedata
 from typing import Callable
 
@@ -20,7 +21,7 @@ PROMPT_NEXO = "NEXO > "
 AYUDA = """Comandos disponibles:
   /herramientas        Lista las herramientas
   /esquemas            Muestra las herramientas en JSON Schema
-  /modelo eco|reglas   Cambia de modelo en caliente
+  /modelo <nombre>     Cambia de modelo en caliente (eco, reglas; llm si hay clave)
   /historial           Muestra los mensajes y los tokens estimados
   /guardar             Guarda la conversación en disco
   /cargar <id>         Carga una conversación guardada
@@ -42,6 +43,12 @@ def _caja(lineas: list[str], ancho: int = 38) -> str:
     return "\n".join([f"╭{'─' * ancho}╮", *cuerpo, f"╰{'─' * ancho}╯"])
 
 
+def _escribir_terminal(texto: str) -> None:
+    """Escribe sin salto de línea y vacía el búfer, para ver cada fragmento al momento."""
+    sys.stdout.write(texto)
+    sys.stdout.flush()
+
+
 class ChatConsola:
     """Interfaz de terminal para el agente."""
 
@@ -52,12 +59,18 @@ class ChatConsola:
         modelos: dict[str, Modelo] | None = None,
         entrada: Callable[[str], str] = input,
         salida: Callable[[str], None] = print,
+        escribir: Callable[[str], None] | None = None,
+        no_disponibles: dict[str, str] | None = None,
     ):
         self._agente = agente
         self._repositorio = repositorio
         self._modelos = modelos if modelos is not None else {"eco": ModeloEco(), "reglas": ModeloReglas()}
         self._entrada = entrada
         self._salida = salida
+        # Escribe sin salto de línea (fragmentos del streaming); por defecto, en la terminal.
+        self._escribir = escribir or _escribir_terminal
+        # Modelos que existen pero no se pueden usar, con el motivo (p. ej. el LLM sin clave).
+        self._no_disponibles = no_disponibles or {}
         self._activo = False
         self._comandos: dict[str, Callable[[str], None]] = {
             "/herramientas": self._cmd_herramientas,
@@ -100,12 +113,28 @@ class ChatConsola:
                 self._salida(f"⚠️  Error inesperado ({type(error).__name__}): {error}")
 
     def _responder(self, texto: str) -> None:
-        respuesta = self._agente.procesar(texto)
-        for nombre, argumentos in self._agente.llamadas_realizadas:
-            lista_args = ", ".join(f"{clave}={valor!r}" for clave, valor in argumentos.items())
-            self._salida(f"🔧 {nombre}({lista_args})")
-        respuesta = re.sub(r"\[\[imagen:([^\]]+)\]\]", r"(imagen: \1)", respuesta)  # la consola no muestra imágenes
-        self._salida(f"{PROMPT_NEXO}{respuesta}")
+        """Muestra cada paso según llega: herramientas, fragmentos del LLM y respuesta final."""
+        en_linea = False  # True mientras se escribe una respuesta fragmento a fragmento
+        try:
+            for evento in self._agente.procesar_por_pasos(texto):
+                if evento["tipo"] == "fragmento":
+                    if not en_linea:
+                        self._escribir(PROMPT_NEXO)
+                        en_linea = True
+                    self._escribir(evento["texto"])
+                elif evento["tipo"] == "herramienta":
+                    if en_linea:
+                        self._salida("")
+                        en_linea = False
+                    lista_args = ", ".join(f"{clave}={valor!r}" for clave, valor in evento["argumentos"].items())
+                    self._salida(f"🔧 {evento['nombre']}({lista_args})")
+                elif evento["tipo"] == "final" and not en_linea:
+                    # Modelos locales: la respuesta llega entera. (Si hubo fragmentos, ya está en pantalla.)
+                    respuesta = re.sub(r"\[\[imagen:([^\]]+)\]\]", r"(imagen: \1)", evento["texto"])  # sin imágenes
+                    self._salida(f"{PROMPT_NEXO}{respuesta}")
+        finally:
+            if en_linea:
+                self._salida("")  # cierra la línea del streaming, también si el proveedor falla a medias
 
     def _ejecutar_comando(self, linea: str) -> None:
         partes = linea.split(maxsplit=1)
@@ -128,6 +157,10 @@ class ChatConsola:
     def _cmd_modelo(self, argumento: str) -> None:
         disponibles = " · ".join(f"/modelo {clave}" for clave in self._modelos)
         elegido = self._modelos.get(argumento.lower())
+        motivo = self._no_disponibles.get(argumento.lower())
+        if elegido is None and motivo:
+            self._salida(f"El modelo {argumento.lower()} no está disponible: {motivo}")
+            return
         if elegido is None:
             self._salida(f"Modelo actual: {self._agente.nombre_modelo}. Opciones: {disponibles}")
             return

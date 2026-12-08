@@ -96,7 +96,8 @@ def _mejor_coincidencia(texto: str, catalogo: dict):
     palabras_texto = set(palabras(texto))
     mejor_clave, mejor_puntuacion = None, 0
     for clave in catalogo:
-        puntuacion = len(palabras_texto & set(clave.split()))
+        # Cuenta también los plurales («devoluciones» coincide con «devolucion»), como en el stock.
+        puntuacion = sum(_aparece(palabra, palabras_texto) for palabra in set(clave.split()))
         if puntuacion > mejor_puntuacion:
             mejor_clave, mejor_puntuacion = clave, puntuacion
     return mejor_clave

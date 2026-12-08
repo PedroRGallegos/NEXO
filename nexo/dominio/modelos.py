@@ -36,6 +36,8 @@ def validar(mensajes: list[dict], max_tokens: int, temperature: float) -> None:
             raise PeticionInvalida("La petición contiene un rol no válido.")
         if not isinstance(mensaje.get("content"), str):
             raise PeticionInvalida("El contenido de cada mensaje debe ser texto.")
+        if not mensaje["content"].strip():
+            raise PeticionInvalida("Ningún mensaje puede tener el contenido vacío.")
     if isinstance(max_tokens, bool) or not isinstance(max_tokens, int) or max_tokens <= 0:
         raise PeticionInvalida("max_tokens debe ser un entero mayor que cero.")
     if (

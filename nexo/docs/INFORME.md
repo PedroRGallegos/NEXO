@@ -28,7 +28,7 @@ Código muerto, duplicado o dependencias sobrantes: no se han encontrado más (p
 
 | Prueba | Resultado |
 |---|---|
-| Python: dominio, API, persistencia, LLM, reintentos y streaming (proveedor simulado) | 171 tests, todos en verde (revisión 21) |
+| Python: dominio, API, persistencia, LLM, reintentos y streaming (proveedor simulado) | 181 tests, todos en verde (revisión 22) |
 | Frontend: lógica y componentes (vitest, jsdom) | 96 tests, todos en verde (revisión 21) |
 | `npm run build` (TypeScript estricto) | OK |
 | Prueba manual web: API de salud, frontend servido, chat y SSE | OK; NEXO respondió y cambió a estado «hablando» |
@@ -43,4 +43,4 @@ No probado: proveedor externo con clave facturable, lectores de pantalla, carga 
 - **Seguridad:** con cabeceras HTTP de seguridad y CSP, pero sin autenticación ni límite de peticiones; pensada para `127.0.0.1`.
 - **Persistencia:** cada mensaje guarda el modelo que lo generó y el modelo de la conversación se recupera del último mensaje; el límite de tokens no se guarda.
 - **Git:** el ZIP no incluía `.git`; no se ha podido revisar el historial ni se ha hecho ningún commit.
-- **README:** las secciones `[COMPLETAR]` del apartado 8 (uso de la IA) deben rellenarlas las personas autoras.
+- **README:** las secciones `[COMPLETAR]` del apartado 8 se completaron en la revisión 22 (autoría individual, datos sin cambios y resultado de los tests).

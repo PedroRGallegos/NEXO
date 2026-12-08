@@ -35,8 +35,9 @@ Este repaso es por lectura de código y por pruebas en navegador con una API sim
 
 ## 3. Lo que queda fuera del entorno gráfico
 
-- El script de comparación de 10 preguntas, las 5 conclusiones y el cuaderno del Tema 2 no son una función de la interfaz. Siguen pendientes si los necesitas para la entrega.
-- Los tests de `unittest` del enunciado nuevo (mensaje vacío, CSV, 429) pertenecen al backend.
+- El script de comparación de 10 preguntas y las 5 conclusiones no son una función de la interfaz. Se hicieron en la revisión 22: `nexo/comparar_modelos.py` y `docs/COMPARACION_MODELOS.md`. El cuaderno del Tema 2 sigue fuera de este proyecto.
+- Los tests de `unittest` del enunciado nuevo pertenecen al backend: mensaje vacío (`test_rechaza_mensajes_con_contenido_vacio`), CSV y 429 en `tests/test_modelo_llm.py`.
+- La consola también ofrece el LLM (`/modelo llm`, si hay clave) y muestra su streaming fragmento a fragmento.
 
 ## 4. Limitaciones conocidas
 

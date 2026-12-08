@@ -48,6 +48,16 @@ class TestValidacionLLM(unittest.TestCase):
             with self.subTest(max_tokens=max_tokens, temperature=temperature), self.assertRaises(PeticionInvalida):
                 validar(mensajes, max_tokens, temperature)
 
+    def test_rechaza_mensajes_con_contenido_vacio(self):
+        casos = [
+            [{"role": "user", "content": ""}],
+            [{"role": "user", "content": "   \n\t"}],
+            [{"role": "user", "content": "Hola"}, {"role": "assistant", "content": ""}],
+        ]
+        for mensajes in casos:
+            with self.subTest(mensajes=mensajes), self.assertRaises(PeticionInvalida):
+                validar(mensajes, 150, 0.7)
+
     def test_acepta_limites_inclusivos_de_temperature(self):
         mensaje = [{"role": "user", "content": "Hola"}]
         validar(mensaje, 1, 0)

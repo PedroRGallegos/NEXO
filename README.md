@@ -5,6 +5,8 @@ Esqueleto de un agente de IA con herramientas, construido con Programación Orie
 **Módulo 5073 · Programación de Inteligencia Artificial** (Especialización en IA y Big Data)
 Tema 1 · Python para IA (bloque de POO) · UD1 / RA1
 
+**Autor:** Pedro R. Gallegos (trabajo individual)
+
 ## Índice
 
 - [NEXO: asistente de TechNova](#nexo-asistente-de-technova)
@@ -57,7 +59,8 @@ cd nexo
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-python main.py                   # consola
+python main.py                   # consola (con /modelo llm, respuestas en streaming)
+python comparar_modelos.py       # 10 preguntas a ModeloReglas y ModeloLLM
 python main_web.py               # interfaz web en http://127.0.0.1:8000
 ```
 
@@ -81,7 +84,7 @@ python -m unittest discover -s tests -t .
 
 Para ejecutar **todos los tests** (Python y frontend) de una vez y ver un resumen: `python ejecutar_tests.py` (opciones y estados en [nexo/docs/PRUEBAS.md](nexo/docs/PRUEBAS.md)). También se pueden ejecutar con `pytest`. Instala `requirements-dev.txt` para ejecutar todas las pruebas, incluidas las de la API web.
 
-Hay 171 tests de Python, que pasan todos con las dependencias de `requirements-dev.txt` (`test_api.py`, `test_modelo_llm.py` y `test_a2_cache_seguridad_paginacion.py` necesitan FastAPI). El frontend tiene 96 tests de Vitest (`npm test` en `frontend/`), 24 de ellos de componentes con React Testing Library y jsdom. Para comprobar el proveedor LLM real con tu `.env` está `python probar_llm.py` (`--modelos` lista los modelos que admite tu clave).
+Hay 181 tests de Python, que pasan todos con las dependencias de `requirements-dev.txt` (`test_api.py`, `test_modelo_llm.py` y `test_a2_cache_seguridad_paginacion.py` necesitan FastAPI). El frontend tiene 96 tests de Vitest (`npm test` en `frontend/`), 24 de ellos de componentes con React Testing Library y jsdom. Para comprobar el proveedor LLM real con tu `.env` está `python probar_llm.py` (`--modelos` lista los modelos que admite tu clave).
 
 ## 3. Nivel alcanzado
 
@@ -102,6 +105,8 @@ Hay 171 tests de Python, que pasan todos con las dependencias de `requirements-d
 | 5. Tests                                   | Pruebas de dominio, API, persistencia, validación, reintentos y streaming                                   |
 | 6. Resumen automático                      | Al superar el 80 % del límite de tokens, los mensajes antiguos se sustituyen por un mensaje `[resumen]`     |
 
+**Comparación de modelos.** `python comparar_modelos.py` hace las mismas 10 preguntas a `ModeloReglas` y a `ModeloLLM` y guarda tiempo, herramienta usada, tokens y coste. Resultados y las 5 conclusiones en [nexo/docs/COMPARACION_MODELOS.md](nexo/docs/COMPARACION_MODELOS.md).
+
 ## 4. Comandos del chat
 
 | Comando                          | Acción                                                 |
@@ -109,7 +114,7 @@ Hay 171 tests de Python, que pasan todos con las dependencias de `requirements-d
 | *(texto normal)*                 | Envía el mensaje a NEXO                                |
 | `/herramientas`                  | Lista las herramientas disponibles                     |
 | `/esquemas`                      | Muestra las herramientas en formato JSON Schema        |
-| `/modelo eco` · `/modelo reglas` | Cambia de modelo en caliente                           |
+| `/modelo eco` · `reglas` · `llm` | Cambia de modelo en caliente (`llm` solo con clave)    |
 | `/historial`                     | Muestra los mensajes y los tokens estimados            |
 | `/guardar`                       | Guarda la conversación en disco                        |
 | `/cargar <id>`                   | Carga una conversación guardada                        |
@@ -331,6 +336,7 @@ Se ha utilizado **Claude** (Anthropic) como asistente, tanto en el chat como con
 - Preparar una presentación breve y una guía para una demostración en directo.
 - Añadir sorpresas visuales. La que queda es el nombre «Fernando Alonso» (la del «67» se eliminó después). La IA no dibuja ni genera personas reales, así que la animación usa una fotografía real aportada por el equipo.
 - Adaptar `ModeloLLM` a Groq y otros proveedores compatibles con la API de OpenAI, cambiar la paleta a azul y violeta, resolver el Markdown de las respuestas y hacer la interfaz adaptable a distintos tamaños de pantalla.
+- Completar lo que faltaba del enunciado del LLM: el script de comparación de 10 preguntas y sus conclusiones, rechazar mensajes vacíos en `validar()` y ofrecer el LLM con streaming también en la consola.
 
 **Qué se ha cambiado o comprobado**
 - Errores encontrados en la revisión y corregidos:
@@ -339,25 +345,25 @@ Se ha utilizado **Claude** (Anthropic) como asistente, tanto en el chat como con
   - Los parámetros inválidos del LLM devolvían un error 500 genérico en vez de un 422.
   - El HUD de la esfera mostraba cifras inventadas (carga del sistema aleatoria); ahora solo muestra datos reales.
   - Una nota en `requirements.txt` afirmaba que la consola no necesitaba dependencias, y no era cierto.
-- Pruebas: el ejemplo de ejecución del enunciado se reprodujo sobre el agente y dio las salidas esperadas; 90 tests de Python (dominio, agente, persistencia, gestor, robustez, sorpresas y compatibilidad LLM) pasaron en el entorno de desarrollo. Además se arrancó la API y se probó la interfaz compilada con un navegador real. `test_api.py` y `test_modelo_llm.py` solo se ejecutan donde está FastAPI instalado, los tests de vitest no se han podido ejecutar en ese entorno y el `ModeloLLM` no se ha probado con un proveedor real (no había salida a internet); `probar_llm.py` sirve para comprobarlo con tu clave. [COMPLETAR: resultado de `python -m unittest discover -s tests -t .` en vuestra máquina con las dependencias instaladas.]
+- Pruebas: el ejemplo de ejecución del enunciado se reprodujo sobre el agente y dio las salidas esperadas; 90 tests de Python (dominio, agente, persistencia, gestor, robustez, sorpresas y compatibilidad LLM) pasaron en el entorno de desarrollo. Además se arrancó la API y se probó la interfaz compilada con un navegador real. `test_api.py` y `test_modelo_llm.py` solo se ejecutan donde está FastAPI instalado, los tests de vitest no se pudieron ejecutar entonces y el `ModeloLLM` no se había probado con un proveedor real. Resultado actual (8 de diciembre de 2026, Windows con Python 3.13 y las dependencias instaladas): `python ejecutar_tests.py --solo-python` ejecuta 181 tests de Python y pasan todos; los 96 tests de Vitest también pasan. `ModeloLLM` se ha probado con Groq (`openai/gpt-oss-120b`) en la comparación de 10 preguntas.
 - Datos de ejemplo definidos en el código, que pueden ajustarse sin tocar la lógica (el equipo debe indicar cuáles ha cambiado respecto a lo propuesto):
   - Tasas de cambio en `ConversorMoneda.TASAS_A_EUR`: EUR 1, USD 0,92, GBP 1,17 y JPY 0,0062.
   - Preguntas y respuestas de la FAQ en `BuscadorFAQ.FAQ`: envíos, devoluciones, horario y formas de pago.
   - Catálogo de `ConsultaStock.STOCK`: SSD 1 TB (14), RAM DDR5 16 GB (0), tarjeta gráfica RTX 4060 (3), monitor 27 pulgadas (7) y teclado mecánico (25).
   - Textos de saludo y de respuesta en `ModeloReglas`.
-  - [COMPLETAR: cuáles de estos datos o textos ha cambiado el equipo, y por qué.]
-- Revisión del código por clases (cada persona debe poder explicar las suyas):
+  - No se ha cambiado ninguno: se mantienen los datos y textos propuestos.
+- Revisión del código por clases (trabajo individual: el autor las ha revisado todas y debe poder explicarlas):
 
 | Clase                                                                                    | Fichero                   | Revisada por        |
 | ---------------------------------------------------------------------------------------- | ------------------------- | ------------------- |
-| `Herramienta`, `Calculadora`, `ConversorMoneda`, `BuscadorFAQ`, `ConsultaStock`, `Reloj` | `dominio/herramientas.py` | [COMPLETAR: nombre] |
-| `Mensaje`, `Conversacion`                                                                | `dominio/mensaje.py`      | [COMPLETAR: nombre] |
-| `Modelo`, `ModeloEco`, `ModeloReglas`, `ModeloLLM`, `Respuesta`                          | `dominio/modelos.py`      | [COMPLETAR: nombre] |
-| Jerarquía `ErrorAgente`                                                                  | `dominio/excepciones.py`  | [COMPLETAR: nombre] |
-| `Agente`, `GestorConversaciones`                                                         | `servicios/`              | [COMPLETAR: nombre] |
-| `RegistroUso`, `RepositorioConversaciones`                                               | `persistencia/`           | [COMPLETAR: nombre] |
-| `ChatConsola`, API y esquemas                                                            | `presentacion/`           | [COMPLETAR: nombre] |
-| Interfaz web (React)                                                                     | `frontend/src/`           | [COMPLETAR: nombre] |
+| `Herramienta`, `Calculadora`, `ConversorMoneda`, `BuscadorFAQ`, `ConsultaStock`, `Reloj` | `dominio/herramientas.py` | Pedro R. Gallegos   |
+| `Mensaje`, `Conversacion`                                                                | `dominio/mensaje.py`      | Pedro R. Gallegos   |
+| `Modelo`, `ModeloEco`, `ModeloReglas`, `ModeloLLM`, `Respuesta`                          | `dominio/modelos.py`      | Pedro R. Gallegos   |
+| Jerarquía `ErrorAgente`                                                                  | `dominio/excepciones.py`  | Pedro R. Gallegos   |
+| `Agente`, `GestorConversaciones`                                                         | `servicios/`              | Pedro R. Gallegos   |
+| `RegistroUso`, `RepositorioConversaciones`                                               | `persistencia/`           | Pedro R. Gallegos   |
+| `ChatConsola`, API y esquemas                                                            | `presentacion/`           | Pedro R. Gallegos   |
+| Interfaz web (React)                                                                     | `frontend/src/`           | Pedro R. Gallegos   |
 
 **Decisiones de diseño entendidas y mantenidas**
 - Formato `[nombre] resultado` en los mensajes de herramienta.
@@ -456,7 +462,7 @@ Los modelos gpt-oss razonan y gastan tokens pensando, de ahí `LLM_REASONING_EFF
 
 ### Streaming
 
-`POST /api/conversaciones/{id}/mensajes/stream` responde con *Server-Sent Events*: un evento `herramienta` por cada herramienta ejecutada, eventos `fragmento` con el texto y un `fin` con el estado de la conversación (o un `error`). `ModeloReglas` entrega progresivamente su texto completo; `ModeloLLM` envía los fragmentos recibidos del proveedor en tiempo real.
+`POST /api/conversaciones/{id}/mensajes/stream` responde con *Server-Sent Events*: un evento `herramienta` por cada herramienta ejecutada, eventos `fragmento` con el texto y un `fin` con el estado de la conversación (o un `error`). `ModeloReglas` entrega progresivamente su texto completo; `ModeloLLM` envía los fragmentos recibidos del proveedor en tiempo real. La consola (`python main.py`, `/modelo llm`) muestra esos mismos fragmentos según llegan.
 
 ### Seguridad y errores
 
