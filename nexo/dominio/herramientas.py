@@ -224,7 +224,7 @@ class BuscadorFAQ(Herramienta):
     def __init__(self):
         super().__init__(
             "buscador_faq",
-            "Busca la respuesta a una pregunta frecuente de TechNova.",
+            "Busca la respuesta oficial de TechNova sobre envíos, devoluciones, horario o formas de pago.",
             parametros={"pregunta": {"type": "string", "description": "Pregunta del cliente."}},
         )
 

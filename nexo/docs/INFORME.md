@@ -28,7 +28,7 @@ Código muerto, duplicado o dependencias sobrantes: no se han encontrado más (p
 
 | Prueba | Resultado |
 |---|---|
-| Python: dominio, API, persistencia, LLM, reintentos y streaming (proveedor simulado) | 181 tests, todos en verde (revisión 22) |
+| Python: dominio, API, persistencia, LLM, reintentos y streaming (proveedor simulado) | 182 tests, todos en verde (revisión 22) |
 | Frontend: lógica y componentes (vitest, jsdom) | 96 tests, todos en verde (revisión 21) |
 | `npm run build` (TypeScript estricto) | OK |
 | Prueba manual web: API de salud, frontend servido, chat y SSE | OK; NEXO respondió y cambió a estado «hablando» |

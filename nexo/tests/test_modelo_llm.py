@@ -58,6 +58,18 @@ class TestValidacionLLM(unittest.TestCase):
             with self.subTest(mensajes=mensajes), self.assertRaises(PeticionInvalida):
                 validar(mensajes, 150, 0.7)
 
+    def test_la_instruccion_da_identidad_y_nombra_herramientas_que_existen(self):
+        import re
+
+        from dominio.modelos import INSTRUCCION_LLM
+        from main import construir_herramientas
+
+        self.assertIn("Eres NEXO", INSTRUCCION_LLM)
+        nombradas = set(re.findall(r"\b[a-z]+_[a-z_]+\b|\bcalculadora\b", INSTRUCCION_LLM))
+        existentes = {h.nombre for h in construir_herramientas()}
+        self.assertTrue(nombradas, "la instrucción debe nombrar las herramientas de la tienda")
+        self.assertLessEqual(nombradas, existentes)
+
     def test_acepta_limites_inclusivos_de_temperature(self):
         mensaje = [{"role": "user", "content": "Hola"}]
         validar(mensaje, 1, 0)

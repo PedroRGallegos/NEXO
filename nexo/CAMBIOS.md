@@ -203,10 +203,10 @@ La mejora viene sobre todo de quitar el giro permanente del logo SVG, que obliga
 
 ## Lo que faltaba del enunciado del LLM (revisión 22)
 
-- **Comparación de 10 preguntas:** `comparar_modelos.py` hace las mismas preguntas a `ModeloReglas` y `ModeloLLM`, cada una en una conversación nueva, y guarda herramienta, tiempo, tokens y coste (`datos/comparacion_modelos.csv` y `docs/RESULTADOS_COMPARACION.md`). Las 5 conclusiones, escritas tras leer todas las respuestas, están en `docs/COMPARACION_MODELOS.md`. Resultado: reglas 6/10, LLM 8/10. El LLM inventó condiciones de devolución al no consultar la FAQ y se presentó como ChatGPT.
+- **Comparación de 10 preguntas:** `comparar_modelos.py` hace las mismas preguntas a `ModeloReglas` y `ModeloLLM`, cada una en una conversación nueva, y guarda herramienta, tiempo, tokens y coste (`datos/comparacion_modelos.csv` y `docs/RESULTADOS_COMPARACION.md`). Las 5 conclusiones, escritas tras leer todas las respuestas, están en `docs/COMPARACION_MODELOS.md`. Primera ronda: reglas 6/10, LLM 8/10. El LLM inventó condiciones de devolución al no consultar la FAQ y se presentó como ChatGPT. Se reforzó `INSTRUCCION_LLM` (identidad de NEXO y datos de la tienda solo desde las herramientas) y la descripción de `buscador_faq`. En la segunda ronda, repetida tres veces, el LLM sacó 10/10 en todas y gastó la mitad de tokens.
 - **`validar()` rechaza mensajes vacíos** o solo con espacios, en cualquier rol (test incluido).
 - **Streaming en consola:** `main.py` registra `ModeloLLM` si hay `LLM_API_KEY` (igual que la web) y la consola escribe los fragmentos según llegan; si el proveedor falla a medias, cierra la línea y muestra el error. Sin clave, `/modelo llm` explica qué falta.
 - **Fallo corregido en la FAQ:** el buscador no reconocía plurales («política de devoluciones» daba «No encontrado»). Ahora usa la misma comparación que el stock.
 - **README:** autoría, revisión por clases, datos de ejemplo y resultado de los tests completados.
 
-**Tests:** 181 de Python (10 nuevos), todos en verde.
+**Tests:** 182 de Python (11 nuevos), todos en verde.

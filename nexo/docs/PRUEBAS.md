@@ -39,7 +39,7 @@ Python (un fichero = una fila de la tabla; cada uno se ejecuta en su propio proc
 | `test_modelo_llm.py` | Modelo remoto sin llamadas de red ni claves reales. | además `fastapi` |
 | `test_api.py` | API web (FastAPI) con `TestClient`, sin red ni modelos de pago. | `fastapi`, `httpx` |
 
-Resultado actual: 181 tests de Python, todos en verde con `python ejecutar_tests.py --solo-python` (con FastAPI instalado).
+Resultado actual: 182 tests de Python, todos en verde con `python ejecutar_tests.py --solo-python` (con FastAPI instalado).
 
 Frontend: `npm test` ejecuta `vitest run`: 96 tests en 19 ficheros, todos en verde. Son de lógica (`api/sse`, `formato`, `huevos`, `imagenes`, `modelos`, `voz`, `comandos`, `temas`, `telemetria`, `preferencias`, `habla`, `recursos/bender`, `api/crearConversacion`) y de componentes con React Testing Library y jsdom (`SelectorModelo`, `Huevo`, avatares de Bender, JARVIS y Ultron, `Mensaje` y `Composer`). Los de componentes declaran `// @vitest-environment jsdom`; el resto se ejecuta en `node`.
 
